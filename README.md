@@ -33,7 +33,7 @@ Paste Gemini and xAI keys into the popup. Use the pencil to replace a saved key.
 
 [Codex ships dictation](https://learn.chatgpt.com/docs/changelog?type=chatgpt-desktop-app). Holdword reuses it with your Codex sign-in, but the endpoint isn't a public API. Grok Build hasn't published support for third-party use of its dictation endpoint. Use that route with caution.
 
-**Gemini billing:** We get [25 free requests per day](https://aistudio.google.com/rate-limit). Paid transcription costs [about $0.005 per minute of audio](https://aistudio.google.com/docs/pricing#gemini-3.5-transcribe). If you subscribe to Antigravity through Google AI Pro or Ultra, you can [claim Gemini API credits](https://aistudio.google.com/docs/google-ai-plans#claim-api-credits).
+**Gemini billing:** 25 free requests per day, or about $0.005 per minute of audio on the paid tier. Antigravity subscriptions through Google AI Pro or Ultra include [claimable Gemini API credits](https://aistudio.google.com/docs/google-ai-plans#claim-api-credits).
 
 ## Dictation
 
