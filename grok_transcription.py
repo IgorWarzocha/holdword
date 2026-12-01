@@ -4,9 +4,11 @@ import http.client
 import urllib.error
 import urllib.request
 import uuid
+from dataclasses import dataclass, field
 from pathlib import Path
 
 from credentials import read_api_key
+from cursor_transcription import transcribe_build_clip
 from grok_build_auth import BuildState, read_build_login
 from pi_auth import xai_bearer
 from preferences import Provider
@@ -17,23 +19,29 @@ TRANSCRIBE_ENDPOINT = "https://api.x.ai/v1/stt"
 TRANSCRIBE_MODEL = "grok-voice-transcribe-2.0"
 
 
-def _resolve_bearer() -> str:
+@dataclass(frozen=True)
+class GrokLogin:
+    bearer: str = field(repr=False)
+    build_clip: bool = False
+
+
+def _resolve_login() -> GrokLogin:
     api_key = read_api_key(Provider.GROK)
     if api_key is not None:
-        return api_key.value
+        return GrokLogin(api_key.value)
 
     build = read_build_login()
     if build.bearer:
-        return build.bearer
+        return GrokLogin(build.bearer, build_clip=build.state is BuildState.CURSOR)
     try:
-        return xai_bearer()
+        return GrokLogin(xai_bearer())
     except RuntimeError:
         pass
     if build.state is BuildState.EXPIRED:
-        raise RuntimeError("Grok Build's xAI sign-in expired. Sign in to xAI in Grok Build or use Pi.")
+        raise RuntimeError("Grok Build sign-in expired. Sign in again in Grok Build or use Pi.")
     if build.state is BuildState.FOREIGN:
-        raise RuntimeError("Grok Build's current sign-in isn't an xAI Voice credential. Use Pi or an xAI API key.")
-    raise RuntimeError("No usable Grok credential. Use Grok Build's xAI sign-in, pi auth login xai, or paste an API key.")
+        raise RuntimeError("This Grok Build sign-in isn't supported for dictation. Use Pi or an xAI API key.")
+    raise RuntimeError("No usable Grok credential. Sign in to Grok Build, run pi auth login xai, or paste an API key.")
 
 
 class GrokTranscriber:
@@ -46,7 +54,9 @@ class GrokTranscriber:
         except OSError:
             raise RuntimeError("Could not read the WAV file for Grok transcription.") from None
 
-        bearer = _resolve_bearer()
+        login = _resolve_login()
+        if login.build_clip:
+            return transcribe_build_clip(audio, login.bearer)
         boundary = f"holdword-{uuid.uuid4().hex}"
         # xAI requires the file to come last. Use a constant name rather than
         # exposing a local filename or trusting it as multipart header data.
@@ -69,7 +79,7 @@ class GrokTranscriber:
                 "Content-Type": f"multipart/form-data; boundary={boundary}",
             },
         )
-        request.add_unredirected_header("Authorization", f"Bearer {bearer}")
+        request.add_unredirected_header("Authorization", f"Bearer {login.bearer}")
         return self._send(request)
 
     @staticmethod

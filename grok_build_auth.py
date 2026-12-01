@@ -11,17 +11,20 @@ from dataclasses import dataclass, field
 from datetime import datetime
 from enum import StrEnum
 from pathlib import Path
+from urllib.parse import urlsplit
 
 from credentials import BEARER
 
 
 XAI_ISSUER = "https://auth.x.ai"
+CURSOR_ISSUER = "https://cursor.com"
 MAX_CACHE_BYTES = 1_048_576
 
 
 class BuildState(StrEnum):
     MISSING = "missing"
     READY = "grok-build"
+    CURSOR = "grok-build-cursor"
     EXPIRED = "grok-build-expired"
     FOREIGN = "grok-build-foreign"
     UNAVAILABLE = "unavailable"
@@ -52,10 +55,9 @@ def read_build_login() -> BuildLogin:
     if not isinstance(entries, dict):
         return BuildLogin(BuildState.UNAVAILABLE)
 
-    # This is the xAI sign-in source, not Build's active session for chat.
-    # Require one live xAI bearer, and leave refresh and logout to Build.
+    # Select only an unambiguous voice-capable login. Build owns refresh/logout.
     before = time.time() + 15
-    live: set[str] = set()
+    live: set[BuildLogin] = set()
     states: set[BuildState] = set()
     for entry in entries.values():
         if not isinstance(entry, dict) or entry.get("auth_mode") not in ("oidc", "oauth"):
@@ -63,9 +65,9 @@ def read_build_login() -> BuildLogin:
         login = _inspect_login(entry, before)
         states.add(login.state)
         if login.bearer:
-            live.add(login.bearer)
+            live.add(login)
     if len(live) == 1:
-        return BuildLogin(BuildState.READY, live.pop())
+        return live.pop()
     if len(live) > 1 or BuildState.UNAVAILABLE in states:
         return BuildLogin(BuildState.UNAVAILABLE)
     for state in (BuildState.EXPIRED, BuildState.FOREIGN):
@@ -76,8 +78,9 @@ def read_build_login() -> BuildLogin:
 
 def _inspect_login(entry: dict, before: float) -> BuildLogin:
     issuer = entry.get("oidc_issuer")
-    if not isinstance(issuer, str) or issuer.rstrip("/") != XAI_ISSUER:
+    if not isinstance(issuer, str) or issuer.rstrip("/") not in (XAI_ISSUER, CURSOR_ISSUER):
         return BuildLogin(BuildState.FOREIGN)
+    cursor = issuer.rstrip("/") == CURSOR_ISSUER
     bearer = entry.get("key")
     if not isinstance(bearer, str) or len(bearer) > 16_384 or not BEARER.fullmatch(bearer):
         return BuildLogin(BuildState.UNAVAILABLE)
@@ -88,8 +91,9 @@ def _inspect_login(entry: dict, before: float) -> BuildLogin:
         metadata = _decode_jwt_part(header)
         claims = _decode_jwt_part(payload)
         expiration = claims.get("exp")
-        if (metadata.get("typ") != "at+jwt" or claims.get("iss", "").rstrip("/") != XAI_ISSUER
-                or type(expiration) not in (int, float) or not math.isfinite(expiration)):
+        if not _matches_issuer(metadata.get("typ"), claims.get("iss"), cursor):
+            return BuildLogin(BuildState.UNAVAILABLE)
+        if type(expiration) not in (int, float) or not math.isfinite(expiration):
             return BuildLogin(BuildState.UNAVAILABLE)
         expires_at = entry.get("expires_at")
         if expires_at is not None:
@@ -101,7 +105,20 @@ def _inspect_login(entry: dict, before: float) -> BuildLogin:
         return BuildLogin(BuildState.UNAVAILABLE)
     if expiration <= before:
         return BuildLogin(BuildState.EXPIRED)
-    return BuildLogin(BuildState.READY, bearer)
+    return BuildLogin(BuildState.CURSOR if cursor else BuildState.READY, bearer)
+
+
+def _matches_issuer(token_type: object, issuer: object, cursor: bool) -> bool:
+    if not isinstance(issuer, str):
+        return False
+    if not cursor:
+        return token_type == "at+jwt" and issuer.rstrip("/") == XAI_ISSUER
+    parsed = urlsplit(issuer)
+    host = parsed.hostname or ""
+    return (token_type == "JWT" and parsed.scheme == "https" and parsed.username is None
+            and parsed.port in (None, 443)
+            and (host in {"cursor.com", "cursor.sh", "accounts.spacexsi.com"}
+                 or host.endswith((".cursor.com", ".cursor.sh"))))
 
 
 def _decode_jwt_part(part: str) -> dict:

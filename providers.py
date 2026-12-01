@@ -60,7 +60,7 @@ def auth_status(provider: Provider) -> AuthStatus | BuildState:
     if provider is not Provider.GROK:
         return AuthStatus.MISSING
     build = read_build_login().state
-    if build is BuildState.READY:
+    if build in (BuildState.READY, BuildState.CURSOR):
         return build
     try:
         kind = xai_credential_type()

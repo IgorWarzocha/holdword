@@ -8,6 +8,10 @@ class _RejectRedirects(HTTPRedirectHandler):
         return None
 
 
+def open_response(request: Request):
+    return build_opener(_RejectRedirects()).open(request, timeout=60)
+
+
 def read_response(request: Request) -> object:
-    with build_opener(_RejectRedirects()).open(request, timeout=60) as response:
+    with open_response(request) as response:
         return json.loads(response.read())

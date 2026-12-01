@@ -21,7 +21,7 @@ Click the Holdword microphone in the bar. It shows your selected provider and re
 | --- | --- |
 | `holdword provider codex` | The default. Uses your Codex CLI sign-in, or Pi's Codex sign-in if the CLI sign-in is missing. No API key needed. Codex uses an internal endpoint that may change. |
 | `holdword provider gemini` | Get an [API key from Google AI Studio](https://aistudio.google.com/api-keys). |
-| `holdword provider grok` | Use an [xAI API key](https://console.x.ai/), Pi's xAI sign-in, or an xAI-issued Grok Build sign-in. |
+| `holdword provider grok` | Use your Grok Build sign-in, Pi's xAI credential, or an [xAI API key](https://console.x.ai/). |
 
 Select Gemini or Grok in the popup, paste the key into the masked field, and click the checkmark. To replace a saved key, click the pencil beside the credential status. The popup checks for local credentials without sending audio. “API key saved” or “Sign-in found” does not guarantee access to the provider's transcription API.
 
@@ -33,7 +33,7 @@ Gemini runs in Smart mode: it drops fillers, handles spoken corrections, and for
 
 Without the widget, use `holdword gemini-key` or `holdword grok-key` to paste into a hidden terminal prompt. Add `--remove` to delete a saved key. Saved keys work immediately. A key set in your environment takes precedence and must be updated there. If both Gemini variables are set, `GOOGLE_API_KEY` wins over `GEMINI_API_KEY`.
 
-Grok uses the [xAI Speech-to-Text API](https://docs.x.ai/developers/model-capabilities/audio/speech-to-text). An explicit key overrides automatic sign-in. Otherwise, Holdword prefers the single unexpired xAI sign-in saved by Grok Build and falls back to Pi's xAI credential. Run `pi auth login xai` to sign in through Pi. Grok Build manages its own sign-in and renewal. Cursor-issued Build sessions are not sent to xAI Voice.
+Grok uses an explicit key if you set one. Otherwise, Holdword prefers a single usable Grok Build sign-in, then falls back to Pi's xAI credential. A unified Grok Build sign-in uses Build's dictation service. Pi, API keys, and xAI-issued Build sign-ins use the [xAI Speech-to-Text API](https://docs.x.ai/developers/model-capabilities/audio/speech-to-text). Grok Build manages its own sign-in and renewal. To sign in through Pi, run `pi auth login xai`.
 
 If you use an environment variable for a key, it must be in the graphical session's environment for the hotkey to see it. A terminal-only export is not enough. On UWSM, you can put the export in a private file such as `~/.config/uwsm/env.d/holdword` with mode `0600`, then log out and back in. Other programs in the session can inherit these variables. Keep keys out of the checkout and binding commands.
 
@@ -41,7 +41,7 @@ If you use an environment variable for a key, it must be in the graphical sessio
 
 Open the Holdword popup, enter one name, word, or phrase per line under **Vocabulary**, then click the checkmark to save. Add spellings such as `Howaboua` or `Omarchy Quattro`. The list can hold 100 terms of up to 50 characters each.
 
-Gemini and Grok receive the same saved list on each dictation. It helps them recognise those terms, but does not force them into the transcript. Codex ignores the list. To replace the list from a terminal, run `holdword vocabulary --set < words.txt`.
+Gemini and Grok's xAI Speech-to-Text API receive the same saved list. It helps them recognise those terms, but does not force them into the transcript. Codex and the unified Grok Build dictation service ignore it. To replace the list from a terminal, run `holdword vocabulary --set < words.txt`.
 
 ## Bind hold-to-talk
 

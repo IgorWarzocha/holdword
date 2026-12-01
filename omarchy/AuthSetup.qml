@@ -13,7 +13,8 @@ ColumnLayout {
   required property string program
   readonly property bool supportsKey: provider === "gemini" || provider === "grok"
   readonly property bool usesEnvironment: state === "environment" || state === "invalid-environment"
-  readonly property bool hasCredentials: ["saved", "environment", "codex", "pi", "pi-key", "grok-build"].includes(state)
+  readonly property bool hasCredentials: ["saved", "environment", "codex", "pi", "pi-key", "grok-build",
+    "grok-build-cursor"].includes(state)
   readonly property bool showKeyField: supportsKey && !usesEnvironment && state !== ""
     && (editKey || !hasCredentials)
   readonly property color foreground: Commons.Color.popups.text
@@ -73,7 +74,7 @@ ColumnLayout {
     if (job === "check") {
       const value = result.text.trim()
       state = code === 0 && ["missing", "saved", "environment", "invalid-saved",
-        "invalid-environment", "codex", "pi", "pi-key", "grok-build", "grok-build-expired",
+        "invalid-environment", "codex", "pi", "pi-key", "grok-build", "grok-build-cursor", "grok-build-expired",
         "grok-build-foreign", "unavailable"].includes(value) ? value : "unavailable"
     } else if (code === 0) {
       keyField.clear()
@@ -120,8 +121,9 @@ ColumnLayout {
         case "pi": return root.provider === "codex" ? "Pi Codex sign-in found" : "Pi xAI sign-in found"
         case "pi-key": return "Pi xAI API key found"
         case "grok-build": return "Grok Build xAI sign-in found"
-        case "grok-build-expired": return "Grok Build xAI sign-in expired"
-        case "grok-build-foreign": return "Grok Build sign-in needs xAI Voice access"
+        case "grok-build-cursor": return "Grok Build sign-in found"
+        case "grok-build-expired": return "Grok Build sign-in expired"
+        case "grok-build-foreign": return "Unsupported Grok Build sign-in"
         case "missing":
           if (root.provider === "codex") return "No Codex sign-in"
           if (root.provider === "grok") return "No Grok sign-in or API key"
@@ -173,8 +175,7 @@ ColumnLayout {
         return root.provider === "grok" ? "Update XAI_API_KEY in your session." : "Update GOOGLE_API_KEY or GEMINI_API_KEY in your session."
       if (root.state === "" || root.hasCredentials) return ""
       if (root.provider === "codex") return "Run codex login or pi auth login openai-codex."
-      if (root.state === "grok-build-expired") return "Renew the xAI sign-in in Grok Build, or use Pi or an API key."
-      if (root.provider === "grok") return "Run pi auth login xai or paste an API key."
+      if (root.provider === "grok") return "Sign in to Grok Build, run pi auth login xai, or paste an API key."
       return ""
     }
     color: root.foreground
