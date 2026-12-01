@@ -25,9 +25,17 @@ Click the Holdword microphone in the bar. It shows your selected provider and re
 
 Gemini uses [Gemini 3.5 Transcribe](https://aistudio.google.com/docs/transcribe). The same setup works on [free and paid tiers](https://ai.google.dev/gemini-api/docs/pricing/). Your key's Google project determines its quota and billing. Google may use free-tier requests to improve its products.
 
+Gemini runs in Smart mode: it drops fillers, handles spoken corrections, and formats the text as it transcribes. Spoken editing instructions can change the result.
+
 Grok uses the [xAI Speech-to-Text API](https://docs.x.ai/developers/model-capabilities/audio/speech-to-text). For Pi OAuth, run `pi auth login xai` if you are not signed in or refresh fails. A working sign-in does not establish Voice API access. If the request is denied, check access or use an xAI API key.
 
 For hotkeys, set any API key in the graphical session's environment. A terminal-only export will not reach Hyprland. On UWSM, you can use a private file such as `~/.config/uwsm/env.d/holdword` with mode `0600` containing an `export` for the key, then log out and back in. Other programs in that session can inherit these variables. Keep keys out of the checkout and binding commands.
+
+## Add vocabulary
+
+Open the Holdword popup, enter one name, word, or phrase per line under **Vocabulary**, then click the checkmark to save. Add spellings such as `Howaboua` or `Omarchy Quattro`. The list can hold 100 terms of up to 50 characters each.
+
+Gemini and Grok receive the same saved list on each dictation. It helps them recognise those terms, but does not force them into the transcript. Codex ignores the list. To replace the list from a terminal, run `holdword vocabulary --set < words.txt`.
 
 ## Bind hold-to-talk
 
@@ -78,7 +86,7 @@ If you installed the bar widget:
 omarchy plugin remove io.github.igorwarzocha.holdword
 ```
 
-Your saved provider stays in `~/.config/holdword/provider` (or under `$XDG_CONFIG_HOME` if set). Remove that file if you want to reset the choice. Holdword does not manage provider credentials.
+Your saved provider and vocabulary stay in `~/.config/holdword/` (or under `$XDG_CONFIG_HOME` if set). Remove the `provider` or `vocabulary` file to reset that preference. Holdword does not manage provider credentials.
 
 ## Credit
 

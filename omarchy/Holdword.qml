@@ -34,7 +34,7 @@ Panel {
     bar: root.bar
     open: root.opened
     focusTarget: picker.loadedContent
-    contentWidth: picker.fittedContentWidth(Style.space(240))
+    contentWidth: picker.fittedContentWidth(Style.space(288))
     contentHeight: picker.fittedContentHeight(picker.loadedContentHeight)
 
     content: FocusScope {
@@ -100,10 +100,28 @@ Panel {
           }
         }
 
+        PanelSeparator { Layout.fillWidth: true }
+
+        VocabularyEditor {
+          id: vocabularyEditor
+          Layout.fillWidth: true
+          savedText: backend.vocabulary
+          loaded: backend.vocabularyLoaded
+          savingBlocked: backend.changing
+          needsRepair: backend.vocabularyError !== ""
+          onSaveRequested: draft => backend.saveVocabulary(draft)
+          Connections {
+            target: backend
+            function onVocabularySaved(submitted, saved) {
+              vocabularyEditor.acceptSaved(submitted, saved)
+            }
+          }
+        }
+
         Text {
           Layout.fillWidth: true
           visible: text !== ""
-          text: backend.actionError || backend.statusError || backend.providerError
+          text: backend.actionError || backend.statusError || backend.providerError || backend.vocabularyError
           textFormat: Text.PlainText
           wrapMode: Text.Wrap
           color: Commons.Color.urgent

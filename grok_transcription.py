@@ -47,6 +47,9 @@ def _resolve_bearer() -> str:
 
 
 class GrokTranscriber:
+    def __init__(self, vocabulary: tuple[str, ...]):
+        self.vocabulary = vocabulary
+
     def transcribe(self, audio_path: Path) -> str:
         try:
             audio = audio_path.read_bytes()
@@ -58,10 +61,10 @@ class GrokTranscriber:
         # xAI requires the file to come last. Use a constant name rather than
         # exposing a local filename or trusting it as multipart header data.
         body = b"".join((
+            f'--{boundary}\r\nContent-Disposition: form-data; name="model"\r\n\r\n{TRANSCRIBE_MODEL}\r\n'.encode("ascii"),
+            *(f'--{boundary}\r\nContent-Disposition: form-data; name="keyterm"\r\n\r\n{term}\r\n'.encode("utf-8")
+              for term in self.vocabulary),
             (
-                f"--{boundary}\r\n"
-                'Content-Disposition: form-data; name="model"\r\n\r\n'
-                f"{TRANSCRIBE_MODEL}\r\n"
                 f"--{boundary}\r\n"
                 'Content-Disposition: form-data; name="file"; filename="recording.wav"\r\n'
                 "Content-Type: audio/wav\r\n\r\n"

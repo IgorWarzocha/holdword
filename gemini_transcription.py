@@ -18,6 +18,9 @@ MAX_INLINE_WAV_BYTES = 74_000_000
 
 
 class GeminiTranscriber:
+    def __init__(self, vocabulary: tuple[str, ...]):
+        self.vocabulary = vocabulary
+
     def transcribe(self, audio_path: Path) -> str:
         # Match the Google GenAI clients when both environment variables are set.
         api_key = os.environ.get("GOOGLE_API_KEY", "").strip() or os.environ.get("GEMINI_API_KEY", "").strip()
@@ -36,9 +39,14 @@ class GeminiTranscriber:
         if not audio:
             raise RuntimeError("Audio file is empty.")
 
+        transcription_config = {
+            "mode": "smart",
+            **({"custom_vocabulary": self.vocabulary} if self.vocabulary else {}),
+        }
         body = json.dumps({
             "model": TRANSCRIBE_MODEL,
             "input": [{"type": "audio", "mime_type": "audio/wav", "data": base64.b64encode(audio).decode("ascii")}],
+            "generation_config": {"transcription_config": transcription_config},
             "store": False,
         }).encode("utf-8")
         request = urllib.request.Request(

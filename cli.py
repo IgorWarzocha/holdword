@@ -15,7 +15,8 @@ from dataclasses import asdict
 from pathlib import Path
 
 from insertion import insert_text
-from providers import Provider, make_transcriber, read_provider, save_provider
+from preferences import MAX_VOCABULARY_BYTES, Provider, read_provider, read_vocabulary, save_provider, save_vocabulary
+from providers import make_transcriber
 from recording import CHANNELS, MAX_RECORDING_SECONDS, MIN_RECORDING_SECONDS, SAMPLE_RATE, Recordings, audio_duration
 
 
@@ -44,12 +45,17 @@ def recording_status(recordings: Recordings, panel: bool = False) -> dict:
         state = "ready"
     if not panel:
         return {**(asdict(recording) if recording else {}), "status": state}
+    snapshot = {"status": state}
     try:
-        provider = read_provider()
+        snapshot["provider"] = read_provider()
     except (RuntimeError, OSError, ValueError) as exc:
         # A bad preference must not hide the cancel control or prevent repair.
-        return {"status": state, "provider": None, "provider_error": str(exc)}
-    return {"status": state, "provider": provider}
+        snapshot.update(provider=None, provider_error=str(exc))
+    try:
+        snapshot["vocabulary"] = "\n".join(read_vocabulary())
+    except (OSError, ValueError) as exc:
+        snapshot.update(vocabulary="", vocabulary_error=str(exc))
+    return snapshot
 
 
 def default_audio_source() -> str:
@@ -123,6 +129,8 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     status_parser.add_argument("--panel", action="store_true", help=argparse.SUPPRESS)
     provider_parser = subparsers.add_parser("provider", help="Show or change the default transcription provider")
     provider_parser.add_argument("name", type=Provider, choices=list(Provider), nargs="?")
+    vocabulary_parser = subparsers.add_parser("vocabulary", help="Show or replace shared transcription vocabulary")
+    vocabulary_parser.add_argument("--set", action="store_true", help="Replace vocabulary with UTF-8 text from standard input")
     probe_parser = subparsers.add_parser("probe")
     transcribe_parser = subparsers.add_parser("transcribe-file")
     transcribe_parser.add_argument("path", type=Path)
@@ -138,6 +146,10 @@ def main(argv: list[str] | None = None) -> int:
             if args.name is not None:
                 save_provider(args.name)
             print(args.name or read_provider())
+            return 0
+        if args.command == "vocabulary":
+            terms = save_vocabulary(sys.stdin.buffer.read(MAX_VOCABULARY_BYTES + 1)) if args.set else read_vocabulary()
+            sys.stdout.buffer.write("".join(f"{term}\n" for term in terms).encode("utf-8"))
             return 0
         if args.command == "probe":
             return probe(args.provider or read_provider())
@@ -158,7 +170,7 @@ def main(argv: list[str] | None = None) -> int:
             print(json.dumps(recording_status(recordings, args.panel), indent=2))
         return 0
     except (RuntimeError, OSError, ValueError, subprocess.SubprocessError) as exc:
-        if args.command == "status" and args.panel:
+        if (args.command == "status" and args.panel) or args.command == "vocabulary":
             print(f"error: {exc}", file=sys.stderr)
         else:
             report_error(exc)
