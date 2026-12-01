@@ -25,7 +25,7 @@ o.bind_hold("CTRL + M", "Start Holdword", "holdword start", "Transcribe Holdword
 | Gemini | [Google AI Studio API key](https://aistudio.google.com/api-keys). |
 | Grok | An explicit [xAI API key](https://console.x.ai/) takes precedence. Otherwise Holdword uses Grok Build, then Pi's xAI credential (`pi auth login xai`). |
 
-Paste Gemini and xAI keys into the popup. Use the pencil to replace a saved key. Without the widget, use `holdword gemini-key` or `holdword grok-key`. Session keys override saved keys: `GOOGLE_API_KEY` before `GEMINI_API_KEY` for Gemini, `XAI_API_KEY` for Grok.
+Paste Gemini and xAI keys into the popup. Use the pencil to replace a saved key.
 
 **Gemini billing:** Keep a dedicated AI Studio project with billing off to stay on the [free tier](https://aistudio.google.com/docs/pricing#gemini-3.5-transcribe). [Enabling billing](https://aistudio.google.com/docs/billing#setup-billing) moves the same key to paid rates. There’s no free allowance first or automatic fallback when credits run out. Use separate projects and keys if you want both options. Google may use free-tier requests to improve its products.
 
@@ -45,11 +45,11 @@ cd holdword
 ./scripts/install-omarchy.sh
 ```
 
-Bind press to `holdword start` and release to `holdword stop`. The command in `~/.local/bin` uses that checkout.
+Bind press to `holdword start` and release to `holdword stop`. The command in `~/.local/bin` uses that checkout. For API keys, set `GOOGLE_API_KEY` or `GEMINI_API_KEY` for Gemini, or `XAI_API_KEY` for Grok, in your session.
 
 ## Remove
 
-Remove your hotkey and reload Hyprland. To delete saved keys, run `holdword gemini-key --remove` or `holdword grok-key --remove` before deleting the command. On Quattro, also remove the widget:
+Remove your hotkey and reload Hyprland. Saved settings and keys are in `~/.config/holdword/`. On Quattro, also remove the widget:
 
 ```bash
 rm ~/.local/bin/holdword
