@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "id": "io.github.igorwarzocha.holdword",
+  "name": "Holdword",
+  "version": "1.0.0",
+  "author": "Igor Warzocha",
+  "description": "Hold a key to dictate. Switch between Codex, Gemini, and Grok from the bar.",
+  "kinds": ["bar-widget"],
+  "entryPoints": { "barWidget": "omarchy/Holdword.qml" },
+  "barWidget": {
+    "displayName": "Holdword",
+    "description": "Choose a transcription provider and see dictation status",
+    "category": "Productivity",
+    "defaultSection": "centerEnd",
+    "allowMultiple": false
+  }
+}

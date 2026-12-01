@@ -1,4 +1,5 @@
 import io
+import json
 import os
 import tempfile
 import time
@@ -131,6 +132,51 @@ class ProviderCommandTests(unittest.TestCase):
         self.assertEqual(output.getvalue().splitlines(), ["codex", "gemini", "Test text", "gemini"])
         make_transcriber.assert_called_once_with(Provider.GROK)
         make_transcriber.return_value.transcribe.assert_called_once_with(Path("sample.wav"))
+
+
+class PanelStatusTests(unittest.TestCase):
+    def setUp(self):
+        self.directory = tempfile.TemporaryDirectory()
+        self.addCleanup(self.directory.cleanup)
+        environment = patch.dict(os.environ, {
+            "XDG_CONFIG_HOME": self.directory.name,
+            "XDG_RUNTIME_DIR": self.directory.name,
+        })
+        environment.start()
+        self.addCleanup(environment.stop)
+
+    def run_command(self, *args):
+        with redirect_stdout(io.StringIO()) as output:
+            self.assertEqual(codex_voice.main(list(args)), 0)
+        return output.getvalue()
+
+    def test_panel_and_cli_share_one_provider_preference(self):
+        first = json.loads(self.run_command("status", "--panel"))
+        self.assertEqual(first, {"status": "idle", "provider": "codex"})
+        self.run_command("provider", "gemini")
+        second = json.loads(self.run_command("status", "--panel"))
+        self.assertEqual(second, {"status": "idle", "provider": "gemini"})
+        self.assertEqual(json.loads(self.run_command("status")), {"status": "idle"})
+
+    def test_panel_reports_bad_provider_without_disabling_recording_status(self):
+        provider_path().parent.mkdir()
+        provider_path().write_text("invalid\n")
+        snapshot = json.loads(self.run_command("status", "--panel"))
+        self.assertEqual(snapshot["status"], "idle")
+        self.assertIsNone(snapshot["provider"])
+        self.assertIn("Invalid provider", snapshot["provider_error"])
+        self.run_command("provider", "grok")
+        self.assertEqual(json.loads(self.run_command("status", "--panel")), {"status": "idle", "provider": "grok"})
+
+    @patch.object(codex_voice, "notify")
+    def test_failed_panel_poll_does_not_send_a_desktop_notification(self, notify):
+        record_dir = Path(self.directory.name) / "codex-voice"
+        record_dir.mkdir()
+        (record_dir / "state.json").write_text("broken")
+        with patch("sys.stderr", new_callable=io.StringIO) as errors:
+            self.assertEqual(codex_voice.main(["status", "--panel"]), 1)
+        self.assertIn("Invalid recording state", errors.getvalue())
+        notify.assert_not_called()
 
 
 if __name__ == "__main__":

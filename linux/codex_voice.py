@@ -37,6 +37,21 @@ def report_error(error: Exception) -> None:
     print(f"error: {error}", file=sys.stderr)
 
 
+def recording_status(recordings: Recordings, panel: bool = False) -> dict:
+    recording = recordings.status()
+    state = recording.status if recording else "idle"
+    if recording and state == "recording" and not recording.capture_alive:
+        state = "ready"
+    if not panel:
+        return {**(asdict(recording) if recording else {}), "status": state}
+    try:
+        provider = read_provider()
+    except (RuntimeError, OSError, ValueError) as exc:
+        # A bad preference must not hide the cancel control or prevent repair.
+        return {"status": state, "provider": None, "provider_error": str(exc)}
+    return {"status": state, "provider": provider}
+
+
 def default_audio_source() -> str:
     override = os.environ.get("CODEX_VOICE_AUDIO_SOURCE")
     if override:
@@ -104,8 +119,10 @@ def probe(provider: Provider) -> int:
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(prog="holdword", description="Push-to-talk dictation for Omarchy and Hyprland")
     subparsers = parser.add_subparsers(dest="command", required=True)
-    for command in ("start", "stop", "cancel", "status"):
+    for command in ("start", "stop", "cancel"):
         subparsers.add_parser(command)
+    status_parser = subparsers.add_parser("status")
+    status_parser.add_argument("--panel", action="store_true", help=argparse.SUPPRESS)
     provider_parser = subparsers.add_parser("provider", help="Show or change the default transcription provider")
     provider_parser.add_argument("name", type=Provider, choices=list(Provider), nargs="?")
     probe_parser = subparsers.add_parser("probe")
@@ -141,14 +158,13 @@ def main(argv: list[str] | None = None) -> int:
             if recordings.cancel():
                 notify("Cancelled")
         elif args.command == "status":
-            recording = recordings.status()
-            status = asdict(recording) if recording else {"status": "idle"}
-            if recording and recording.status == "recording" and not recording.capture_alive:
-                status["status"] = "ready"
-            print(json.dumps(status, indent=2))
+            print(json.dumps(recording_status(recordings, args.panel), indent=2))
         return 0
     except (RuntimeError, OSError, ValueError, subprocess.SubprocessError) as exc:
-        report_error(exc)
+        if args.command == "status" and args.panel:
+            print(f"error: {exc}", file=sys.stderr)
+        else:
+            report_error(exc)
         return 1
 
 
