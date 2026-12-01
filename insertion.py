@@ -3,18 +3,8 @@ import shutil
 import subprocess
 
 
-UNIVERSAL_PASTE = ("dispatch", "o.universal_paste")
-
-
 def paste_command() -> tuple[str, ...]:
-    shortcut = os.environ.get("HOLDWORD_PASTE_SHORTCUT")
-    if shortcut is None and os.environ.get("OMARCHY_PATH"):
-        hyprctl = shutil.which("hyprctl")
-        if not hyprctl:
-            raise RuntimeError("Omarchy Universal Paste requires hyprctl.")
-        return (hyprctl, *UNIVERSAL_PASTE)
-    if shortcut is None:
-        shortcut = "ctrl+shift+v"
+    shortcut = os.environ.get("HOLDWORD_PASTE_SHORTCUT", "ctrl+shift+v")
     if shortcut not in {"ctrl+shift+v", "ctrl+v"}:
         raise RuntimeError("HOLDWORD_PASTE_SHORTCUT must be ctrl+shift+v or ctrl+v.")
     wtype = shutil.which("wtype")
@@ -49,8 +39,6 @@ def insert_text(text: str) -> None:
     # Leave the transcript available. Timed restoration races asynchronous paste
     # requests and can replace the transcript before the receiving app reads it.
     try:
-        result = subprocess.run(command, check=True, timeout=5, capture_output=True, text=True)
-        if command[1:] == UNIVERSAL_PASTE and result.stdout.strip() != "ok":
-            raise RuntimeError("Paste failed. The transcript is on the clipboard; paste it manually.")
+        subprocess.run(command, check=True, timeout=5)
     except (OSError, subprocess.SubprocessError) as exc:
         raise RuntimeError("Paste failed. The transcript is on the clipboard; paste it manually.") from exc

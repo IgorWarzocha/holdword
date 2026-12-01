@@ -41,7 +41,7 @@ Gemini Smart mode removes filler words and follows spoken corrections. For names
 
 Audio goes to the provider selected at release. Recordings are capped at five minutes. Holdword clears temporary audio and keeps no local transcript history. The transcript replaces the clipboard.
 
-On Quattro, Holdword uses Omarchy’s Universal Paste: `Ctrl+V` in apps and `Ctrl+Shift+V` in terminals. Other Hyprland systems default to `Ctrl+Shift+V`. Set `HOLDWORD_PASTE_SHORTCUT` to `ctrl+v` or `ctrl+shift+v` to force a shortcut.
+Holdword pastes with `Ctrl+Shift+V` by default. Set `HOLDWORD_PASTE_SHORTCUT=ctrl+v` to override it.
 
 ## Other Hyprland systems
 
