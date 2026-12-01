@@ -23,7 +23,9 @@ Click the Holdword microphone in the bar. It shows your selected provider and re
 | `holdword provider gemini` | Get a [Gemini API key from Google AI Studio](https://aistudio.google.com/api-keys). Run `holdword gemini-key` and paste it when prompted. |
 | `holdword provider grok` | Set `XAI_API_KEY`, or leave it unset to use Pi's xAI sign-in. Holdword asks Pi to resolve and refresh the bearer. |
 
-Gemini uses [Gemini 3.5 Transcribe](https://aistudio.google.com/docs/transcribe). The same setup works on [free and paid tiers](https://ai.google.dev/gemini-api/docs/pricing/). Your key's Google project determines its quota and billing. Google may use free-tier requests to improve its products.
+Gemini uses [Gemini 3.5 Transcribe](https://aistudio.google.com/docs/transcribe), which is available on both [free and paid tiers](https://aistudio.google.com/docs/pricing#gemini-3.5-transcribe). Google may use free-tier requests to improve its products.
+
+**To stay on the free tier**, create a separate AI Studio project for dictation and leave billing disabled. Use a key from that project in Holdword. If you [enable billing](https://aistudio.google.com/docs/billing#setup-billing) on that project later, the same key starts using paid rates. It does not use a free allowance first. If prepaid credits run out, requests stop rather than falling back to free. To keep both options, use separate projects and keys for free and paid usage.
 
 Gemini runs in Smart mode: it drops fillers, handles spoken corrections, and formats the text as it transcribes. Spoken editing instructions can change the result.
 
