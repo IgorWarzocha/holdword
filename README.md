@@ -1,38 +1,21 @@
 # Holdword
 
-Hold a key, speak, and release to paste into the focused app. Holdword is built for Omarchy and Hyprland on Wayland. Choose Codex, Gemini, or Grok for transcription.
+Hold a key, speak, and release to paste into the focused app. Choose Codex, Gemini, or Grok from the Omarchy bar.
 
 ## Install on Omarchy Quattro
 
+The bar widget requires Omarchy Quattro. A standard installation already includes the recording and clipboard tools. You need a microphone and credentials for one transcription provider.
+
 ```bash
 omarchy plugin add https://github.com/IgorWarzocha/holdword.git --enable
-```
-
-Click the Holdword microphone in the bar to switch transcription providers, see recording status, or cancel the current dictation. The picker saves your default without contacting the provider. Dictation uses that default when you release the hotkey.
-
-To put the command on your PATH for the hotkey:
-
-```bash
 ~/.config/omarchy/plugins/io.github.igorwarzocha.holdword/scripts/install-omarchy.sh
 ```
 
-### Use without the bar widget
+The second command makes `holdword` available to your hotkey. If you installed an earlier version, rerun that command once after updating. Your hotkey and saved provider stay the same.
 
-On Hyprland, you can also clone this repository and run the installer from that checkout:
+## Choose a provider
 
-```bash
-./scripts/install-omarchy.sh
-```
-
-The installer writes `holdword` to `~/.local/bin`, which must be on your graphical session's PATH. Keep the source checkout in place. The installer does not edit your bindings, select a provider, or make a network request.
-
-If you installed the command before the entry point moved to `cli.py`, rerun the installer after updating. Your hotkey and saved provider stay the same.
-
-Recording and pasting require Python 3.11+, `pw-record`, GNU `timeout`, `wtype`, and `wl-copy`. `pactl` identifies the default microphone, and `notify-send` shows status and errors when available.
-
-### Choose a provider
-
-Choose from the bar or use `holdword provider` in a terminal. Configure credentials separately before dictating.
+Click the Holdword microphone in the bar. It shows your selected provider and recording status, and lets you cancel a dictation. You can also switch providers from a terminal. Changing the selection does not send audio or use quota.
 
 | Command | Credentials |
 | --- | --- |
@@ -46,38 +29,42 @@ Grok uses the [xAI Speech-to-Text API](https://docs.x.ai/developers/model-capabi
 
 For hotkeys, set any API key in the graphical session's environment. A terminal-only export will not reach Hyprland. On UWSM, you can use a private file such as `~/.config/uwsm/env.d/holdword` with mode `0600` containing an `export` for the key, then log out and back in. Other programs in that session can inherit these variables. Keep keys out of the checkout and binding commands.
 
-To check an endpoint before setting up the binding:
+## Bind hold-to-talk
 
-```bash
-holdword probe
-```
-
-This sends generated silence to the selected provider. It can use quota or incur charges. Use `holdword probe --provider gemini` to test Gemini without changing your default.
-
-### Bind hold-to-talk
-
-On Omarchy Quattro, add this to `~/.config/hypr/bindings.lua`:
+On Quattro, add this to `~/.config/hypr/bindings.lua`:
 
 ```lua
 o.bind_hold("CTRL + M", "Start Holdword", "holdword start", "Transcribe Holdword recording", "holdword stop")
 ```
 
-Use a free chord if `CTRL + M` is already bound. If migrating from Codex Voice, replace the old binding instead of leaving both active. Earlier installs wrote `~/.config/hypr/conf.d/codex-voice.conf`; remove its source and bindings if your config still loads it. After switching your bindings, the old `~/.local/bin/codex-voice` wrapper can be removed.
+Use a free chord if `CTRL + M` is already bound. Holdword leaves Omarchy's default dictation settings alone. If you already have a Codex Voice shortcut, replace it rather than binding both to the same key.
 
-Reload with `hyprctl reload` and check `hyprctl configerrors`. On other Hyprland setups, map the key press to `holdword start` and the release to `holdword stop` using your version's binding syntax. No Omarchy shell plugin is required.
+Run `hyprctl reload`. If the shortcut doesn't work, check `hyprctl configerrors`.
 
-### Use and troubleshoot
+## Dictate
 
-Focus a text field, hold the key while you speak, then release. Holdword sends the recording to your selected provider. It pastes with `Ctrl+Shift+V` and leaves the transcript on the clipboard, replacing its previous contents. If automatic paste fails, paste manually. Set `CODEX_VOICE_PASTE_SHORTCUT=ctrl+v` for apps that need that shortcut.
+Focus a text field, hold the hotkey while you speak, then release. Holdword sends the audio to the provider selected at release and pastes the transcript. It leaves the transcript on the clipboard, replacing what was there. If automatic paste fails, paste manually. Set `CODEX_VOICE_PASTE_SHORTCUT=ctrl+v` for apps that need that shortcut.
+
+Recordings are capped at five minutes. Holdword removes temporary audio after dictation or cancellation and keeps no local transcript history.
 
 - `holdword status` shows whether capture is active, ready to transcribe, or already transcribing.
 - `holdword cancel` discards the active session. A new recording also supersedes a pending transcript.
-- `holdword transcribe-file recording.wav` prints the transcript without pasting.
+- `holdword probe` sends generated silence to check the selected provider. It can use quota or incur charges. Add `--provider gemini` to check Gemini without changing your selection.
 - `pactl list sources short` lists mic sources. Set `CODEX_VOICE_AUDIO_SOURCE` to override the default.
 
-Recording is capped at five minutes. Holdword removes temporary audio after completion or cancellation and does not keep local transcript history.
+## Other Hyprland systems
 
-### Remove
+The command works without the Omarchy widget. You need Hyprland on Wayland, Python 3.11+, PipeWire's `pw-record`, GNU `timeout`, `wtype`, and `wl-copy`. `pactl` and `notify-send` are optional.
+
+```bash
+git clone https://github.com/IgorWarzocha/holdword.git
+cd holdword
+./scripts/install-omarchy.sh
+```
+
+Keep the checkout in place and include `~/.local/bin` on your graphical session's PATH. Bind the key press to `holdword start` and its release to `holdword stop`. Use `holdword provider` to see your selection.
+
+## Remove
 
 Cancel any active dictation, then remove your Holdword hotkey entries and reload Hyprland. If you ran the command installer, remove its wrapper:
 
