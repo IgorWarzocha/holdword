@@ -11,7 +11,7 @@
     "displayName": "Holdword",
     "description": "Choose a transcription provider and see dictation status",
     "category": "Productivity",
-    "defaultSection": "centerEnd",
+    "defaultSection": "center",
     "allowMultiple": false
   }
 }
