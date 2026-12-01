@@ -10,6 +10,7 @@ import signal
 import subprocess
 import time
 import uuid
+import wave
 from contextlib import contextmanager
 from dataclasses import asdict, dataclass, replace
 from pathlib import Path
@@ -21,6 +22,11 @@ CHANNELS = 1
 MAX_RECORDING_SECONDS = 300
 MIN_RECORDING_SECONDS = 0.12
 RECORDING_NAME = re.compile(r"recording-[0-9a-f]{32}\.wav")
+
+
+def audio_duration(audio_path: Path) -> float:
+    with wave.open(str(audio_path), "rb") as audio:
+        return audio.getnframes() / audio.getframerate()
 
 
 def process_identity(pid: int) -> str | None:
@@ -237,8 +243,21 @@ class Recordings:
     def status(self) -> Recording | None:
         with self.locked():
             current = self._load()
-            if current and not (current.capture_alive if current.status == "recording" else current.worker_alive):
+            if current and self._is_abandoned(current):
                 self._discard(current)
                 current = None
             self._prune(current.audio_path if current else None)
             return current
+
+    @staticmethod
+    def _is_abandoned(recording: Recording) -> bool:
+        if recording.status == "transcribing":
+            return not recording.worker_alive
+        if recording.capture_alive:
+            return False
+        # The timeout can finish a usable WAV before the user releases the key.
+        # Keep that take available to stop, even when no recorder is alive.
+        try:
+            return audio_duration(Path(recording.audio_path)) < MIN_RECORDING_SECONDS
+        except (FileNotFoundError, EOFError, wave.Error):
+            return True

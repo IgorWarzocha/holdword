@@ -14,18 +14,12 @@ final class StatusItemController {
     }
 
     func start() {
-        configureButton()
         configureMenu()
         updateAppearance(for: .idle)
     }
 
     func handleStateChange(_ state: DictationController.State) {
         updateAppearance(for: state)
-    }
-
-    private func configureButton() {
-        statusItem.button?.title = "CV"
-        statusItem.button?.toolTip = "Codex Voice"
     }
 
     private func configureMenu() {
@@ -43,7 +37,7 @@ final class StatusItemController {
 
         menu.addItem(.separator())
 
-        let quitItem = NSMenuItem(title: "Quit Codex Voice", action: #selector(quit), keyEquivalent: "q")
+        let quitItem = NSMenuItem(title: "Quit Holdword", action: #selector(quit), keyEquivalent: "q")
         quitItem.target = self
         menu.addItem(quitItem)
 
@@ -53,18 +47,18 @@ final class StatusItemController {
     private func updateAppearance(for state: DictationController.State) {
         statusItem.button?.title = switch state {
         case .idle:
-            "CV"
+            "HW"
         case .recording:
-            "● CV"
+            "● HW"
         case .transcribing:
-            "◌ CV"
+            "◌ HW"
         case .inserting:
-            "… CV"
+            "… HW"
         case .error:
-            "! CV"
+            "! HW"
         }
 
-        statusItem.button?.toolTip = "Codex Voice: \(state.statusText)"
+        statusItem.button?.toolTip = "Holdword: \(state.statusText)"
     }
 
     @objc

@@ -222,7 +222,7 @@ private struct HUDPresentation {
         switch state {
         case .idle:
             kind = .idle
-            title = "Codex Voice"
+            title = "Holdword"
             subtitle = "Ready"
         case .recording:
             kind = .recording

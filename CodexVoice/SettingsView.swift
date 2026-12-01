@@ -3,7 +3,7 @@ import SwiftUI
 struct SettingsView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("Codex Voice")
+            Text("Holdword")
                 .font(.title2)
                 .fontWeight(.semibold)
 

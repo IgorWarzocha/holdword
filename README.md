@@ -1,161 +1,87 @@
-# Codex Voice
+# Holdword
 
-`Codex Voice` is an experimental macOS menu bar app that lets you hold `Control-M`, speak, and insert the transcript into the currently focused app.
+Hold a key, speak, and release to paste into the focused app. Holdword is built for Omarchy and Hyprland on Wayland. Choose Codex, Gemini, or Grok for transcription.
 
-It uses the same Codex desktop transcription flow as the Codex app, but works anywhere on your Mac.
+## Install on Omarchy
 
-This repo now also includes an **Omarchy / Hyprland / Wayland Linux port** that uses your local Codex auth and the same transcription backend.
-
-## Demo
-
-https://github.com/user-attachments/assets/ed182fc9-6cc2-4ef0-a2d8-344461a5719e
-
-## What It Does
-
-- Global `Control-M` hold-to-dictate hotkey
-- Floating HUD while listening, transcribing, and inserting
-- Microphone capture while the hotkey is held
-- Transcript insertion into the focused app
-- Accessibility-first insertion with clipboard paste fallback
-- Codex-backed transcription using your local Codex sign-in
-
-## Status
-
-This is a reverse-engineered experimental tool.
-
-- It depends on Codex being installed locally.
-- It depends on local Codex auth already existing on your machine.
-- It may break if Codex changes its internal transcription flow.
-
-## Requirements
-
-- macOS 14+
-- Xcode
-- [XcodeGen](https://github.com/yonaskolb/XcodeGen)
-- Codex installed locally
-- An active local Codex sign-in
-
-## Permissions
-
-On first run, macOS may ask for:
-
-- Microphone
-- Accessibility
-
-Accessibility is required for reliable cross-app text insertion.
-
-## Build
-
-```bash
-cd ~/Projects/codex-voice
-xcodegen generate
-xcodebuild -project CodexVoice.xcodeproj -scheme CodexVoice -configuration Debug build
-```
-
-## Omarchy / Wayland Port
-
-The Linux port lives in:
-
-```bash
-linux/codex_voice.py
-```
-
-It is designed for the current workstation setup here:
-
-- Arch Linux
-- Omarchy
-- Hyprland
-- Wayland
-- local `codex` CLI auth in `~/.codex/auth.json`
-
-### Linux Dependencies
-
-- `codex`
-- `pw-record`
-- GNU `timeout`, included in Arch's `coreutils` package
-- `wtype`
-- `wl-copy`
-- `notify-send`
-- `pactl`
-
-### Install On Omarchy
+From this checkout, run:
 
 ```bash
 ./scripts/install-omarchy.sh
+holdword provider
 ```
 
-That script:
+This installs `holdword` in `~/.local/bin`, which must be on your graphical session's PATH. Keep the checkout in place. The installer does not edit your bindings, select a provider, or make a network request.
 
-- installs a `codex-voice` wrapper into `~/.local/bin`
-- adds a Hyprland config snippet at `~/.config/hypr/conf.d/codex-voice.conf`
-- binds `Control-M` press/release to start/stop recording
-- reloads Hyprland
-- runs a live auth/transcription probe
+Recording and pasting require Python 3.11+, `pw-record`, GNU `timeout`, `wtype`, and `wl-copy`. `pactl` identifies the default microphone, and `notify-send` shows status and errors when available.
 
-### Linux Commands
+### Choose a provider
+
+| Command | Credentials |
+| --- | --- |
+| `holdword provider codex` | The default. Uses your local Codex sign-in, then Pi's OpenAI Codex auth. Keep the Codex CLI installed for token refresh. Codex uses an internal endpoint that may change. |
+| `holdword provider gemini` | Set `GEMINI_API_KEY` or `GOOGLE_API_KEY` in the environment. If both are set, `GOOGLE_API_KEY` wins. |
+| `holdword provider grok` | Set `XAI_API_KEY`, or leave it unset to use Pi's xAI sign-in. Holdword asks Pi to resolve and refresh the bearer. |
+
+Gemini uses [Gemini 3.5 Transcribe](https://aistudio.google.com/docs/transcribe). The same setup works on [free and paid tiers](https://ai.google.dev/gemini-api/docs/pricing/). Your key's Google project determines its quota and billing. Google may use free-tier requests to improve its products.
+
+Grok uses the [xAI Speech-to-Text API](https://docs.x.ai/developers/model-capabilities/audio/speech-to-text). For Pi OAuth, run `pi auth login xai` if you are not signed in or refresh fails. A working sign-in does not establish Voice API access. If the request is denied, check access or use an xAI API key.
+
+For hotkeys, set any API key in the graphical session's environment. A terminal-only export will not reach Hyprland. On UWSM, you can use a private file such as `~/.config/uwsm/env.d/holdword` with mode `0600` containing an `export` for the key, then log out and back in. Other programs in that session can inherit these variables. Keep keys out of the checkout and binding commands.
+
+To check an endpoint before setting up the binding:
 
 ```bash
-codex-voice start
-codex-voice stop
-codex-voice cancel
-codex-voice status
-codex-voice probe
+holdword probe
 ```
 
-Recording stops after five minutes even if the hotkey release is missed. Starting a new dictation automatically abandons any pending transcription. You can also use `cancel` to abandon it. Late responses will not be pasted or interfere with the new recording.
+This sends generated silence to the selected provider. It can use quota or incur charges. Use `holdword probe --provider gemini` to test Gemini without changing your default.
 
-Linux keeps only the current session in `$XDG_RUNTIME_DIR/codex-voice`. Completed and cancelled sessions remove their audio and state. The next `start`, `status` or `cancel` also clears abandoned recordings. There is no local transcript history.
+### Bind hold-to-talk
 
-### Audio Source Override
+On Omarchy Quattro, add this to `~/.config/hypr/bindings.lua`:
 
-By default the Linux port uses your current PipeWire / Pulse default source.
-
-If that is not the mic you want, set:
-
-```bash
-export CODEX_VOICE_AUDIO_SOURCE="your-source-name"
+```lua
+o.bind_hold("CTRL + M", "Start Holdword", "holdword start", "Transcribe Holdword recording", "holdword stop")
 ```
 
-You can list sources with:
+Use a free chord if `CTRL + M` is already bound. If migrating from Codex Voice, replace the old binding instead of leaving both active. Earlier installs wrote `~/.config/hypr/conf.d/codex-voice.conf`; remove its source and bindings if your config still loads it. After switching your bindings, the old `~/.local/bin/codex-voice` wrapper can be removed.
 
-```bash
-pactl list sources short
-```
+Reload with `hyprctl reload` and check `hyprctl configerrors`. On other Hyprland setups, map the key press to `holdword start` and the release to `holdword stop` using your version's binding syntax. No Omarchy shell plugin is required.
 
-### Linux Tests
+### Use and troubleshoot
 
-```bash
-python -m unittest discover -s linux -p 'test_*.py'
-```
+Focus a text field, hold the key while you speak, then release. Holdword sends the recording to your selected provider. It pastes with `Ctrl+Shift+V` and leaves the transcript on the clipboard, replacing its previous contents. If automatic paste fails, paste manually. Set `CODEX_VOICE_PASTE_SHORTCUT=ctrl+v` for apps that need that shortcut.
 
-The tests use temporary files and controlled subprocesses. They do not record microphone audio, call the transcription service or paste into your applications.
+- `holdword status` shows whether capture is active, ready to transcribe, or already transcribing.
+- `holdword cancel` discards the active session. A new recording also supersedes a pending transcript.
+- `holdword transcribe-file recording.wav` prints the transcript without pasting.
+- `pactl list sources short` lists mic sources. Set `CODEX_VOICE_AUDIO_SOURCE` to override the default.
 
-## Install And Run
+Recording is capped at five minutes. Holdword removes temporary audio after completion or cancellation and does not keep local transcript history.
+
+## macOS
+
+The original menu bar app is still included and uses Codex only. It requires macOS 14+, Xcode, and a local Codex sign-in.
 
 ```bash
 ./scripts/install-local-app.sh
 ```
 
-This installs the app to:
+Open `~/Applications/CodexVoice.app` and grant Microphone and Accessibility access. Hold `Control+M` in a focused text field. The displayed app name is Holdword. The bundle identity and install path are unchanged so existing permissions can carry over.
+
+[Original macOS demo](https://github.com/user-attachments/assets/ed182fc9-6cc2-4ef0-a2d8-344461a5719e)
+
+## Tests
 
 ```bash
-~/Applications/CodexVoice.app
+python3 -m unittest discover -s linux
 ```
 
-Use that installed copy when granting Accessibility permission. Do not rely on a `DerivedData` build path for normal use, because macOS privacy permissions can be flaky when the app identity keeps moving around.
+The Linux tests do not contact providers, record from the microphone, or paste into running applications.
 
-Then hold `Control-M`, speak, and release in any focused text field.
+## Credit
 
-## Notes
+Holdword grew out of [Codex Voice](https://github.com/anthnykr/codex-voice), the original macOS dictation app by [Anthony Kroeger](https://github.com/anthnykr). The original work remains in the Git history.
 
-- Audio is sent to the Codex transcription backend when you release the hotkey.
-- The app reads local Codex auth from `~/.codex/auth.json`, falling back to Pi's OpenAI Codex auth in `~/.pi/agent/auth.json`.
-- If auth expires, the app tries to refresh it through the local `codex` CLI.
-- The app looks for `codex` via `CODEX_CLI_PATH`, then your `PATH`, then `/Applications/Codex.app/Contents/Resources/codex`.
-- Debug logging is off by default. To enable it temporarily, launch the app with `CODEX_VOICE_DEBUG_LOG=1`.
-- On Linux, dictation copies the transcript with `wl-copy` and sends only the `Ctrl+Shift+V` paste shortcut with `wtype`. This avoids individual letters being intercepted as shortcuts. It works with Omarchy terminals and browser text fields. For applications that require `Ctrl+V`, set `CODEX_VOICE_PASTE_SHORTCUT=ctrl+v` in the environment used to launch `codex-voice`.
-- Linux dictation replaces the clipboard contents and leaves the transcript there. It does not restore the previous clipboard, because restoration can race the receiving application's paste request. If automatic paste fails, paste the transcript manually.
-
-## License
-
-MIT
+[MIT license](LICENSE)

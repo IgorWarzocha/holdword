@@ -6,6 +6,7 @@ import sys
 import tempfile
 import time
 import unittest
+import wave
 from dataclasses import asdict, replace
 from pathlib import Path
 from unittest.mock import Mock, patch
@@ -104,6 +105,19 @@ class RecordingTests(unittest.TestCase):
         self.assertFalse(Path(stale.audio_path).exists())
         self.assertFalse(Path(orphan.audio_path).exists())
         self.assertEqual(unrelated.read_bytes(), b"do not delete")
+
+    def test_status_preserves_a_finished_capture_for_release(self):
+        session = self.session(started_at=time.time() - recording.MAX_RECORDING_SECONDS)
+        with wave.open(session.audio_path, "wb") as audio:
+            audio.setparams((1, 2, 8_000, 0, "NONE", "not compressed"))
+            audio.writeframes(b"\0\0" * 8_000)
+        self.save(session)
+
+        self.assertFalse(session.capture_alive)
+        self.assertEqual(self.store.status(), session)
+        pending = self.store.begin_transcription()
+        self.assertEqual(pending.audio_path, session.audio_path)
+        self.assertTrue(Path(pending.audio_path).exists())
 
     def test_bad_state_is_reported_and_cannot_delete_an_external_file(self):
         outside = self.root / f"recording-{'a' * 32}.wav"

@@ -15,11 +15,11 @@ from dataclasses import asdict
 from pathlib import Path
 
 from insertion import insert_text
-from recording import CHANNELS, MAX_RECORDING_SECONDS, MIN_RECORDING_SECONDS, SAMPLE_RATE, Recordings
-from transcription import Transcriber
+from providers import Provider, Transcriber, make_transcriber, read_provider, save_provider
+from recording import CHANNELS, MAX_RECORDING_SECONDS, MIN_RECORDING_SECONDS, SAMPLE_RATE, Recordings, audio_duration
 
 
-APP_NAME = "Codex Voice"
+APP_NAME = "Holdword"
 
 
 def notify(body: str, urgency: str = "low") -> None:
@@ -49,7 +49,7 @@ def default_audio_source() -> str:
     return "default"
 
 
-def stop_recording(recordings: Recordings, transcriber: Transcriber) -> int:
+def stop_recording(recordings: Recordings, transcriber: Transcriber | None = None) -> int:
     recording = recordings.begin_transcription()
     if recording is None:
         return 0
@@ -57,9 +57,7 @@ def stop_recording(recordings: Recordings, transcriber: Transcriber) -> int:
     try:
         if not audio_path.exists():
             raise RuntimeError("The recorder produced no audio. Check your microphone source.")
-        with wave.open(str(audio_path), "rb") as audio:
-            duration = audio.getnframes() / audio.getframerate()
-        if duration < MIN_RECORDING_SECONDS:
+        if audio_duration(audio_path) < MIN_RECORDING_SECONDS:
             recordings.deliver(recording, lambda: notify("Recording too short", urgency="normal"))
             return 0
         message = "Transcribing..."
@@ -67,6 +65,8 @@ def stop_recording(recordings: Recordings, transcriber: Transcriber) -> int:
             message = "Recording reached the five-minute limit. Transcribing..."
         if not recordings.deliver(recording, lambda: notify(message)):
             return 0
+        if transcriber is None:
+            transcriber = make_transcriber(read_provider())
         transcript = transcriber.transcribe(audio_path).strip()
         if transcript:
             recordings.deliver(recording, lambda: insert_text(transcript))
@@ -80,14 +80,16 @@ def stop_recording(recordings: Recordings, transcriber: Transcriber) -> int:
         recordings.finish(recording)
 
 
-def probe(transcriber: Transcriber) -> int:
+def probe(provider: Provider) -> int:
     required = ["pw-record", "timeout", "wtype", "wl-copy"]
     dependencies = {name: bool(shutil.which(name)) for name in [*required, "codex", "notify-send", "pactl"]}
-    print(json.dumps({"dependencies": dependencies, "audio_source": default_audio_source()}, indent=2))
+    print(json.dumps({
+        "provider": provider, "dependencies": dependencies, "audio_source": default_audio_source(),
+    }, indent=2))
     if not all(dependencies[name] for name in required):
         raise RuntimeError("One or more required dependencies are missing.")
-    transcriber.read_credentials()
-    with tempfile.TemporaryDirectory(prefix="codex-voice-probe-") as directory:
+    transcriber = make_transcriber(provider)
+    with tempfile.TemporaryDirectory(prefix="holdword-probe-") as directory:
         path = Path(directory) / "silence.wav"
         with wave.open(str(path), "wb") as audio:
             audio.setnchannels(CHANNELS)
@@ -99,26 +101,33 @@ def probe(transcriber: Transcriber) -> int:
     return 0
 
 
-def parse_args() -> argparse.Namespace:
-    parser = argparse.ArgumentParser(description="Codex Voice for Omarchy/Wayland")
+def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
+    parser = argparse.ArgumentParser(prog="holdword", description="Push-to-talk dictation for Omarchy and Hyprland")
     subparsers = parser.add_subparsers(dest="command", required=True)
-    for command in ("start", "stop", "cancel", "status", "probe"):
+    for command in ("start", "stop", "cancel", "status"):
         subparsers.add_parser(command)
+    provider_parser = subparsers.add_parser("provider", help="Show or change the default transcription provider")
+    provider_parser.add_argument("name", type=Provider, choices=list(Provider), nargs="?")
+    probe_parser = subparsers.add_parser("probe")
     transcribe_parser = subparsers.add_parser("transcribe-file")
     transcribe_parser.add_argument("path", type=Path)
-    return parser.parse_args()
+    for subparser in (probe_parser, transcribe_parser):
+        subparser.add_argument("--provider", type=Provider, choices=list(Provider), help="Override the saved provider")
+    return parser.parse_args(argv)
 
 
-def main() -> int:
-    args = parse_args()
-    transcriber = Transcriber(
-        auth_paths=(Path.home() / ".codex" / "auth.json", Path.home() / ".pi" / "agent" / "auth.json"),
-        codex_cli_path=os.environ.get("CODEX_CLI_PATH") or shutil.which("codex"),
-    )
+def main(argv: list[str] | None = None) -> int:
+    args = parse_args(argv)
     try:
+        if args.command == "provider":
+            if args.name is not None:
+                save_provider(args.name)
+            print(args.name or read_provider())
+            return 0
         if args.command == "probe":
-            return probe(transcriber)
+            return probe(args.provider or read_provider())
         if args.command == "transcribe-file":
+            transcriber = make_transcriber(args.provider or read_provider())
             print(transcriber.transcribe(args.path))
             return 0
         runtime_root = Path(os.environ.get("XDG_RUNTIME_DIR") or f"/tmp/codex-voice-{os.getuid()}")
@@ -127,13 +136,16 @@ def main() -> int:
             if recordings.start(default_audio_source()):
                 notify("Listening... release the hotkey to transcribe")
         elif args.command == "stop":
-            return stop_recording(recordings, transcriber)
+            return stop_recording(recordings)
         elif args.command == "cancel":
             if recordings.cancel():
                 notify("Cancelled")
         elif args.command == "status":
             recording = recordings.status()
-            print(json.dumps(asdict(recording) if recording else {"status": "idle"}, indent=2))
+            status = asdict(recording) if recording else {"status": "idle"}
+            if recording and recording.status == "recording" and not recording.capture_alive:
+                status["status"] = "ready"
+            print(json.dumps(status, indent=2))
         return 0
     except (RuntimeError, OSError, ValueError, subprocess.SubprocessError) as exc:
         report_error(exc)

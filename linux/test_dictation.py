@@ -1,12 +1,15 @@
+import io
 import os
 import tempfile
 import time
 import unittest
 import wave
+from contextlib import redirect_stdout
 from pathlib import Path
 from unittest.mock import Mock, patch
 
 import codex_voice
+from providers import Provider, provider_path
 from recording import Recording, Recordings, process_identity
 
 
@@ -56,6 +59,32 @@ class DictationTests(unittest.TestCase):
         self.assertFalse(self.audio.exists())
         self.assertFalse(self.store.state_path.exists())
 
+    @patch.object(codex_voice, "insert_text")
+    @patch.object(codex_voice, "make_transcriber")
+    def test_stop_routes_audio_to_saved_provider(self, make_transcriber, insert):
+        make_transcriber.return_value = self.transcriber
+        self.transcriber.transcribe.return_value = "From Gemini"
+        with patch.dict(os.environ, {
+            "XDG_CONFIG_HOME": str(self.store.directory / "config"),
+            "XDG_RUNTIME_DIR": str(self.store.directory.parent),
+        }), patch.object(codex_voice, "Recordings", return_value=self.store), redirect_stdout(io.StringIO()):
+            self.assertEqual(codex_voice.main(["provider", "gemini"]), 0)
+            self.assertEqual(codex_voice.main(["stop"]), 0)
+        make_transcriber.assert_called_once_with(Provider.GEMINI)
+        self.transcriber.transcribe.assert_called_once_with(self.audio)
+        insert.assert_called_once_with("From Gemini")
+
+    @patch.object(codex_voice, "report_error")
+    def test_bad_saved_provider_cleans_up_recording_without_fallback(self, report):
+        with patch.dict(os.environ, {"XDG_CONFIG_HOME": str(self.store.directory / "config")}):
+            path = provider_path()
+            path.parent.mkdir(parents=True)
+            path.write_text("unknown\n")
+            self.assertEqual(codex_voice.stop_recording(self.store), 1)
+            self.assertFalse(self.audio.exists())
+            self.assertFalse(self.store.state_path.exists())
+        self.assertIn("holdword provider codex", str(report.call_args.args[0]))
+
     @patch.object(codex_voice, "report_error")
     @patch.object(codex_voice, "insert_text")
     def test_cancel_during_request_drops_late_result_or_error_without_erasing_new_session(self, insert, report):
@@ -87,6 +116,21 @@ class DictationTests(unittest.TestCase):
                 self.assertEqual(new_audio.read_bytes(), b"new recording")
         insert.assert_not_called()
         report.assert_not_called()
+
+
+class ProviderCommandTests(unittest.TestCase):
+    @patch.object(codex_voice, "make_transcriber")
+    def test_file_override_does_not_change_persistent_default(self, make_transcriber):
+        make_transcriber.return_value.transcribe.return_value = "Test text"
+        with tempfile.TemporaryDirectory() as directory, patch.dict(os.environ, {"XDG_CONFIG_HOME": directory}):
+            with redirect_stdout(io.StringIO()) as output:
+                self.assertEqual(codex_voice.main(["provider"]), 0)
+                self.assertEqual(codex_voice.main(["provider", "gemini"]), 0)
+                self.assertEqual(codex_voice.main(["transcribe-file", "--provider", "grok", "sample.wav"]), 0)
+                self.assertEqual(codex_voice.main(["provider"]), 0)
+        self.assertEqual(output.getvalue().splitlines(), ["codex", "gemini", "Test text", "gemini"])
+        make_transcriber.assert_called_once_with(Provider.GROK)
+        make_transcriber.return_value.transcribe.assert_called_once_with(Path("sample.wav"))
 
 
 if __name__ == "__main__":
