@@ -7,6 +7,7 @@ import uuid
 from pathlib import Path
 
 from credentials import read_api_key
+from grok_build_auth import BuildState, read_build_login
 from pi_auth import xai_bearer
 from preferences import Provider
 from provider_http import read_response
@@ -24,9 +25,15 @@ def _resolve_bearer() -> str:
     try:
         return xai_bearer()
     except RuntimeError:
-        raise RuntimeError(
-            "Grok sign-in unavailable. Run pi auth login xai or paste an API key in the Holdword popup."
-        ) from None
+        pass
+    build = read_build_login()
+    if build.bearer:
+        return build.bearer
+    if build.state is BuildState.EXPIRED:
+        raise RuntimeError("Grok Build's xAI sign-in expired. Sign in to xAI in Grok Build or use Pi.")
+    if build.state is BuildState.FOREIGN:
+        raise RuntimeError("Grok Build's current sign-in isn't an xAI Voice credential. Use Pi or an xAI API key.")
+    raise RuntimeError("No usable Grok credential. Use Grok Build's xAI sign-in, pi auth login xai, or paste an API key.")
 
 
 class GrokTranscriber:

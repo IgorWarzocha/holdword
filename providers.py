@@ -9,6 +9,7 @@ from typing import Protocol
 from codex_transcription import CodexAuthError, CodexTranscriber
 from credentials import InvalidApiKey, read_api_key
 from gemini_transcription import GeminiTranscriber
+from grok_build_auth import BuildState, read_build_login
 from grok_transcription import GrokTranscriber
 from pi_auth import xai_credential_type
 from preferences import Provider, read_vocabulary
@@ -39,7 +40,7 @@ def codex_transcriber() -> CodexTranscriber:
     )
 
 
-def auth_status(provider: Provider) -> AuthStatus:
+def auth_status(provider: Provider) -> AuthStatus | BuildState:
     if provider is Provider.CODEX:
         try:
             credentials = codex_transcriber().read_credentials()
@@ -61,10 +62,11 @@ def auth_status(provider: Provider) -> AuthStatus:
     try:
         kind = xai_credential_type()
     except RuntimeError:
-        return AuthStatus.UNAVAILABLE
+        build = read_build_login().state
+        return AuthStatus.UNAVAILABLE if build is BuildState.MISSING else build
     if kind == "oauth":
         return AuthStatus.PI_LOGIN
-    return AuthStatus.PI_KEY if kind == "api_key" else AuthStatus.MISSING
+    return AuthStatus.PI_KEY if kind == "api_key" else read_build_login().state
 
 
 def make_transcriber(provider: Provider) -> Transcriber:
