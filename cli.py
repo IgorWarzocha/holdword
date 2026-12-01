@@ -86,16 +86,17 @@ def stop_recording(recordings: Recordings) -> int:
         if audio_duration(audio_path) < MIN_RECORDING_SECONDS:
             recordings.deliver(recording, lambda: notify("Recording too short", urgency="normal"))
             return 0
-        message = "Transcribing..."
+        provider = read_provider()
+        message = f"Transcribing with {provider.capitalize()}"
         if time.time() - recording.started_at >= MAX_RECORDING_SECONDS:
-            message = "Recording reached the five-minute limit. Transcribing..."
+            message = f"Recording reached the five-minute limit. {message}"
         if not recordings.deliver(recording, lambda: notify(message)):
             return 0
-        transcript = make_transcriber(read_provider()).transcribe(audio_path).strip()
+        transcript = make_transcriber(provider).transcribe(audio_path).strip()
         if transcript:
             recordings.deliver(recording, lambda: insert_text(transcript))
         else:
-            recordings.deliver(recording, lambda: notify("No speech detected", urgency="normal"))
+            recordings.deliver(recording, lambda: notify(f"No speech detected by {provider.capitalize()}", urgency="normal"))
         return 0
     except (RuntimeError, OSError, ValueError, EOFError, wave.Error, subprocess.SubprocessError) as exc:
         # Cancellation also suppresses a late error from the abandoned request.
