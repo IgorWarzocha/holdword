@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "io.github.igorwarzocha.holdword",
   "name": "Holdword",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "author": "Igor Warzocha",
   "description": "Hold a key to dictate. Switch between Codex, Gemini, and Grok from the bar.",
   "kinds": ["bar-widget"],

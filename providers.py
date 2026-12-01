@@ -1,9 +1,7 @@
 from __future__ import annotations
 
-import json
 import os
 import shutil
-import subprocess
 from enum import StrEnum
 from pathlib import Path
 from typing import Protocol
@@ -12,6 +10,7 @@ from codex_transcription import CodexAuthError, CodexTranscriber
 from credentials import InvalidApiKey, read_api_key
 from gemini_transcription import GeminiTranscriber
 from grok_transcription import GrokTranscriber
+from pi_auth import xai_credential_type
 from preferences import Provider, read_vocabulary
 
 
@@ -27,6 +26,7 @@ class AuthStatus(StrEnum):
     INVALID_ENVIRONMENT_KEY = "invalid-environment"
     CODEX_LOGIN = "codex"
     PI_LOGIN = "pi"
+    PI_KEY = "pi-key"
     UNAVAILABLE = "unavailable"
 
 
@@ -42,12 +42,12 @@ def codex_transcriber() -> CodexTranscriber:
 def auth_status(provider: Provider) -> AuthStatus:
     if provider is Provider.CODEX:
         try:
-            codex_transcriber().read_credentials()
+            credentials = codex_transcriber().read_credentials()
         except CodexAuthError:
             return AuthStatus.UNAVAILABLE
         except RuntimeError:
             return AuthStatus.MISSING
-        return AuthStatus.CODEX_LOGIN
+        return AuthStatus.PI_LOGIN if credentials.source == "pi" else AuthStatus.CODEX_LOGIN
     try:
         key = read_api_key(provider)
     except InvalidApiKey as exc:
@@ -56,27 +56,15 @@ def auth_status(provider: Provider) -> AuthStatus:
         return AuthStatus.UNAVAILABLE
     if key:
         return AuthStatus.ENVIRONMENT_KEY if key.source == "environment" else AuthStatus.SAVED_KEY
-    return _pi_grok_status() if provider is Provider.GROK else AuthStatus.MISSING
-
-
-def _pi_grok_status() -> AuthStatus:
-    try:
-        result = subprocess.run(
-            ["pi", "auth", "check", "--provider", "xai", "--json", "--no-refresh"],
-            stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, timeout=3,
-        )
-        payload = json.loads(result.stdout)
-    except FileNotFoundError:
+    if provider is not Provider.GROK:
         return AuthStatus.MISSING
-    except (OSError, subprocess.SubprocessError, ValueError):
+    try:
+        kind = xai_credential_type()
+    except RuntimeError:
         return AuthStatus.UNAVAILABLE
-    if not isinstance(payload, dict) or payload.get("provider") != "xai":
-        return AuthStatus.UNAVAILABLE
-    if payload.get("status") == "ready" and payload.get("authType") == "oauth":
+    if kind == "oauth":
         return AuthStatus.PI_LOGIN
-    if payload.get("status") in ("ready", "not_ready"):
-        return AuthStatus.MISSING  # Pi's bearer command only exports OAuth sign-ins.
-    return AuthStatus.UNAVAILABLE
+    return AuthStatus.PI_KEY if kind == "api_key" else AuthStatus.MISSING
 
 
 def make_transcriber(provider: Provider) -> Transcriber:

@@ -13,7 +13,7 @@ ColumnLayout {
   required property string program
   readonly property bool supportsKey: provider === "gemini" || provider === "grok"
   readonly property bool usesEnvironment: state === "environment" || state === "invalid-environment"
-  readonly property bool hasCredentials: ["saved", "environment", "codex", "pi"].includes(state)
+  readonly property bool hasCredentials: ["saved", "environment", "codex", "pi", "pi-key"].includes(state)
   readonly property bool showKeyField: supportsKey && !usesEnvironment && state !== ""
     && (editKey || !hasCredentials)
   readonly property color foreground: Commons.Color.popups.text
@@ -73,7 +73,7 @@ ColumnLayout {
     if (job === "check") {
       const value = result.text.trim()
       state = code === 0 && ["missing", "saved", "environment", "invalid-saved",
-        "invalid-environment", "codex", "pi", "unavailable"].includes(value) ? value : "unavailable"
+        "invalid-environment", "codex", "pi", "pi-key", "unavailable"].includes(value) ? value : "unavailable"
     } else if (code === 0) {
       keyField.clear()
       editKey = false
@@ -116,7 +116,8 @@ ColumnLayout {
         case "invalid-environment": return "Invalid session API key"
         case "invalid-saved": return "Invalid saved API key"
         case "codex": return "Codex sign-in found"
-        case "pi": return "Pi sign-in found"
+        case "pi": return root.provider === "codex" ? "Pi Codex sign-in found" : "Pi xAI sign-in found"
+        case "pi-key": return "Pi xAI API key found"
         case "missing":
           if (root.provider === "codex") return "No Codex sign-in"
           if (root.provider === "grok") return "No Grok API key or Pi sign-in"
@@ -168,7 +169,7 @@ ColumnLayout {
         return root.provider === "grok" ? "Update XAI_API_KEY in your session." : "Update GOOGLE_API_KEY or GEMINI_API_KEY in your session."
       if (root.state === "" || root.hasCredentials) return ""
       if (root.provider === "codex") return "Run codex login or pi auth login openai-codex."
-      if (root.provider === "grok") return "Paste a key or run pi auth login xai."
+      if (root.provider === "grok") return "Run pi auth login xai or paste an API key."
       return ""
     }
     color: root.foreground

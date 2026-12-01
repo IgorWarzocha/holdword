@@ -1,13 +1,13 @@
 from __future__ import annotations
 
 import http.client
-import subprocess
 import urllib.error
 import urllib.request
 import uuid
 from pathlib import Path
 
-from credentials import BEARER, read_api_key
+from credentials import read_api_key
+from pi_auth import xai_bearer
 from preferences import Provider
 from provider_http import read_response
 
@@ -22,24 +22,11 @@ def _resolve_bearer() -> str:
         return api_key.value
 
     try:
-        result = subprocess.run(
-            ["pi", "auth", "print-bearer-token", "--provider", "xai", "--min-expiry", "2m"],
-            stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
-            check=True, timeout=15,
-        )
-    except FileNotFoundError:
-        raise RuntimeError("No Grok API key. Paste one in the Holdword popup, or sign in to xAI with Pi.") from None
-    except subprocess.TimeoutExpired:
-        raise RuntimeError("Pi timed out resolving Grok credentials.") from None
-    except (OSError, subprocess.CalledProcessError):
+        return xai_bearer()
+    except RuntimeError:
         raise RuntimeError(
             "Grok sign-in unavailable. Run pi auth login xai or paste an API key in the Holdword popup."
         ) from None
-
-    bearer = result.stdout.decode("ascii", errors="replace").removesuffix("\n").removesuffix("\r")
-    if not BEARER.fullmatch(bearer):
-        raise RuntimeError("Pi returned an invalid Grok OAuth bearer.")
-    return bearer
 
 
 class GrokTranscriber:

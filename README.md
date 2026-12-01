@@ -19,9 +19,9 @@ Click the Holdword microphone in the bar. It shows your selected provider and re
 
 | Command | Credentials |
 | --- | --- |
-| `holdword provider codex` | The default. Uses your local Codex sign-in, then Pi's OpenAI Codex auth. Keep the Codex CLI installed for token refresh. Codex uses an internal endpoint that may change. |
+| `holdword provider codex` | The default. Uses your Codex CLI sign-in, or Pi's Codex sign-in if the CLI sign-in is missing. No API key needed. Codex uses an internal endpoint that may change. |
 | `holdword provider gemini` | Get an [API key from Google AI Studio](https://aistudio.google.com/api-keys). |
-| `holdword provider grok` | Use an [xAI API key](https://console.x.ai/) or sign in with `pi auth login xai`. |
+| `holdword provider grok` | Uses Pi's xAI sign-in or API key. To use a different [xAI API key](https://console.x.ai/), paste it in Holdword. |
 
 Select Gemini or Grok in the popup, paste the key into the masked field, and click the checkmark. To replace a saved key, click the pencil beside the credential status. The popup checks for local credentials without sending audio. “API key saved” or “Sign-in found” does not guarantee access to the provider's transcription API.
 
@@ -33,7 +33,7 @@ Gemini runs in Smart mode: it drops fillers, handles spoken corrections, and for
 
 Without the widget, use `holdword gemini-key` or `holdword grok-key` to paste into a hidden terminal prompt. Add `--remove` to delete a saved key. Saved keys work immediately. A key set in your environment takes precedence and must be updated there. If both Gemini variables are set, `GOOGLE_API_KEY` wins over `GEMINI_API_KEY`.
 
-Grok uses the [xAI Speech-to-Text API](https://docs.x.ai/developers/model-capabilities/audio/speech-to-text). For Pi OAuth, run `pi auth login xai` if you are not signed in or refresh fails. A working sign-in does not establish Voice API access. If the request is denied, check access or use an xAI API key.
+Grok uses the [xAI Speech-to-Text API](https://docs.x.ai/developers/model-capabilities/audio/speech-to-text). For Pi OAuth, run `pi auth login xai` if you are not signed in or refresh fails. Holdword does not use the Grok Build CLI's sign-in. If Pi can sign in but the Voice API denies access, check your Voice API access or use an xAI API key.
 
 If you use an environment variable for a key, it must be in the graphical session's environment for the hotkey to see it. A terminal-only export is not enough. On UWSM, you can put the export in a private file such as `~/.config/uwsm/env.d/holdword` with mode `0600`, then log out and back in. Other programs in the session can inherit these variables. Keep keys out of the checkout and binding commands.
 

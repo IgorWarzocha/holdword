@@ -9,9 +9,11 @@ import time
 import urllib.error
 import urllib.request
 import uuid
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
+from typing import Literal
 
+from pi_auth import oauth_bearer
 from provider_http import read_response
 
 
@@ -24,6 +26,7 @@ REFRESH_TIMEOUT_SECONDS = 8.0
 class Credentials:
     access_token: str = field(repr=False)
     account_id: str
+    source: Literal["codex", "pi"]
 
 
 class CodexAuthError(RuntimeError):
@@ -35,7 +38,7 @@ class CodexTranscriber:
         self.auth_paths = auth_paths
         self.codex_cli_path = codex_cli_path
 
-    def read_credentials(self) -> Credentials:
+    def read_credentials(self, selected_source: Literal["codex", "pi"] | None = None) -> Credentials:
         problem: Path | None = None
         for auth_path in self.auth_paths:
             try:
@@ -48,10 +51,12 @@ class CodexTranscriber:
             if not isinstance(data, dict):
                 problem = auth_path
                 continue
-            for section, token_field, account_field in (
-                ("tokens", "access_token", "account_id"),
-                ("openai-codex", "access", "accountId"),
+            for source, section, token_field, account_field in (
+                ("codex", "tokens", "access_token", "account_id"),
+                ("pi", "openai-codex", "access", "accountId"),
             ):
+                if selected_source is not None and source != selected_source:
+                    continue
                 tokens = data.get(section)
                 if tokens is None:
                     continue
@@ -61,7 +66,7 @@ class CodexTranscriber:
                 access_token, account_id = tokens.get(token_field), tokens.get(account_field)
                 if all(isinstance(value, str) and value and all(33 <= ord(char) <= 126 for char in value)
                        for value in (access_token, account_id)):
-                    return Credentials(access_token, account_id)
+                    return Credentials(access_token, account_id, source)
                 problem = auth_path
         if problem is not None:
             raise CodexAuthError(f"Could not use Codex credentials in {problem}. Run codex login or pi auth login openai-codex.")
@@ -72,13 +77,16 @@ class CodexTranscriber:
         try:
             return self._perform_transcription(audio_path, credentials)
         except PermissionError:
-            credentials = self._refresh_credentials()
+            credentials = self._refresh_credentials(credentials)
         try:
             return self._perform_transcription(audio_path, credentials)
         except PermissionError as exc:
             raise RuntimeError("Codex sign-in was rejected. Run codex login or pi auth login openai-codex.") from exc
 
-    def _refresh_credentials(self) -> Credentials:
+    def _refresh_credentials(self, credentials: Credentials) -> Credentials:
+        if credentials.source == "pi":
+            bearer = oauth_bearer("openai-codex")
+            return replace(self.read_credentials("pi"), access_token=bearer)
         if not self.codex_cli_path:
             raise RuntimeError("Codex CLI not found for auth refresh.")
         try:
