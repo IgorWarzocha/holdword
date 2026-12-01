@@ -17,7 +17,7 @@ from dataclasses import asdict
 from pathlib import Path
 
 from credentials import MAX_API_KEY_BYTES, decode_api_key, remove_api_key, save_api_key
-from insertion import insert_text
+from insertion import insert_text, paste_command
 from preferences import (
     MAX_VOCABULARY_BYTES, Provider, read_provider, read_vocabulary, save_provider, save_vocabulary,
 )
@@ -106,13 +106,14 @@ def stop_recording(recordings: Recordings) -> int:
 
 
 def probe(provider: Provider) -> int:
-    required = ["pw-record", "timeout", "wtype", "wl-copy"]
-    dependencies = {name: bool(shutil.which(name)) for name in [*required, "codex", "notify-send", "pactl"]}
+    required = ["pw-record", "timeout", "wl-copy"]
+    dependencies = {name: bool(shutil.which(name)) for name in [*required, "hyprctl", "wtype", "codex", "notify-send", "pactl"]}
     print(json.dumps({
         "provider": provider, "dependencies": dependencies, "audio_source": default_audio_source(),
     }, indent=2))
     if not all(dependencies[name] for name in required):
         raise RuntimeError("One or more required dependencies are missing.")
+    paste_command()
     transcriber = make_transcriber(provider)
     with tempfile.TemporaryDirectory(prefix="holdword-probe-") as directory:
         path = Path(directory) / "silence.wav"

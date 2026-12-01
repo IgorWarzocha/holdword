@@ -17,8 +17,6 @@ Add a hold binding to `~/.config/hypr/bindings.lua` and run `hyprctl reload`:
 o.bind_hold("CTRL + M", "Start Holdword", "holdword start", "Transcribe Holdword recording", "holdword stop")
 ```
 
-`Ctrl+M` is separate from Quattro's stock dictation shortcuts, `Alt+Space` and right `Alt`, which are active when a dictation backend is installed. If you reuse an occupied shortcut, unbind it with `hl.unbind("YOUR CHORD")` before adding the Holdword binding.
-
 **Mouse setup we recommend:** one thumb button for hold-to-talk and another for `Enter`. Dictate and send without taking your hand off the mouse.
 
 ## Providers
@@ -39,7 +37,9 @@ Paste Gemini and xAI keys into the popup. Use the pencil to replace a saved key.
 
 Gemini Smart mode removes filler words and follows spoken corrections. For names or jargon, add one term per line under **Vocabulary**. Gemini and Grok’s xAI transcription route use the list. Unified Grok Build and Codex do not.
 
-Audio goes to the provider selected at release. Recordings are capped at five minutes. Holdword clears temporary audio and keeps no local transcript history. The transcript replaces the clipboard. The default paste shortcut is `Ctrl+Shift+V`. Set `HOLDWORD_PASTE_SHORTCUT=ctrl+v` to override it.
+Audio goes to the provider selected at release. Recordings are capped at five minutes. Holdword clears temporary audio and keeps no local transcript history. The transcript replaces the clipboard.
+
+On Quattro, Holdword uses Omarchy’s Universal Paste: `Ctrl+V` in apps and `Ctrl+Shift+V` in terminals. Other Hyprland systems default to `Ctrl+Shift+V`. Set `HOLDWORD_PASTE_SHORTCUT` to `ctrl+v` or `ctrl+shift+v` to force a shortcut.
 
 ## Other Hyprland systems
 
