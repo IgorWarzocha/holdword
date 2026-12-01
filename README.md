@@ -17,6 +17,8 @@ Add a hold binding to `~/.config/hypr/bindings.lua` and run `hyprctl reload`:
 o.bind_hold("CTRL + M", "Start Holdword", "holdword start", "Transcribe Holdword recording", "holdword stop")
 ```
 
+`Ctrl+M` is separate from Quattro's stock dictation shortcuts, `Alt+Space` and right `Alt`, which are active when a dictation backend is installed. If you reuse an occupied shortcut, unbind it with `hl.unbind("YOUR CHORD")` before adding the Holdword binding.
+
 **Mouse setup we recommend:** one thumb button for hold-to-talk and another for `Enter`. Dictate and send without taking your hand off the mouse.
 
 ## Providers
