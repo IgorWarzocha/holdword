@@ -17,6 +17,8 @@ Add a hold binding to `~/.config/hypr/bindings.lua` and run `hyprctl reload`:
 o.bind_hold("CTRL + M", "Start Holdword", "holdword start", "Transcribe Holdword recording", "holdword stop")
 ```
 
+**Mouse setup we recommend:** one thumb button for hold-to-talk and another for `Enter`. Dictate and send without taking your hand off the mouse.
+
 ## Providers
 
 | Provider | Credentials |
@@ -26,6 +28,8 @@ o.bind_hold("CTRL + M", "Start Holdword", "holdword start", "Transcribe Holdword
 | Grok | An explicit [xAI API key](https://console.x.ai/) takes precedence. Otherwise Holdword uses Grok Build, then Pi's xAI credential (`pi auth login xai`). |
 
 Paste Gemini and xAI keys into the popup. Use the pencil to replace a saved key.
+
+[Codex ships dictation](https://learn.chatgpt.com/docs/changelog?type=chatgpt-desktop-app). Holdword reuses it with your Codex sign-in, but the endpoint isn't a public API. Grok Build hasn't published support for third-party use of its dictation endpoint. Use that route with caution.
 
 **Gemini billing:** Keep a dedicated AI Studio project with billing off to stay on the [free tier](https://aistudio.google.com/docs/pricing#gemini-3.5-transcribe). [Enabling billing](https://aistudio.google.com/docs/billing#setup-billing) moves the same key to paid rates. There’s no free allowance first or automatic fallback when credits run out. Use separate projects and keys if you want both options. Google may use free-tier requests to improve its products.
 
