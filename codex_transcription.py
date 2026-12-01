@@ -23,7 +23,7 @@ class Credentials:
     account_id: str
 
 
-class Transcriber:
+class CodexTranscriber:
     def __init__(self, auth_paths: tuple[Path, ...], codex_cli_path: str | None):
         self.auth_paths = auth_paths
         self.codex_cli_path = codex_cli_path

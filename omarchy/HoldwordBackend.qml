@@ -5,7 +5,7 @@ Item {
   id: root
 
   required property bool panelOpen
-  readonly property string program: decodeURIComponent(String(Qt.resolvedUrl("../linux/codex_voice.py")).replace(/^file:\/\//, ""))
+  readonly property string program: decodeURIComponent(String(Qt.resolvedUrl("../cli.py")).replace(/^file:\/\//, ""))
   readonly property var providers: [
     { id: "codex", name: "Codex" },
     { id: "gemini", name: "Gemini" },

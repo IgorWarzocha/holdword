@@ -15,7 +15,7 @@ from dataclasses import asdict
 from pathlib import Path
 
 from insertion import insert_text
-from providers import Provider, Transcriber, make_transcriber, read_provider, save_provider
+from providers import Provider, make_transcriber, read_provider, save_provider
 from recording import CHANNELS, MAX_RECORDING_SECONDS, MIN_RECORDING_SECONDS, SAMPLE_RATE, Recordings, audio_duration
 
 
@@ -64,7 +64,7 @@ def default_audio_source() -> str:
     return "default"
 
 
-def stop_recording(recordings: Recordings, transcriber: Transcriber | None = None) -> int:
+def stop_recording(recordings: Recordings) -> int:
     recording = recordings.begin_transcription()
     if recording is None:
         return 0
@@ -80,9 +80,7 @@ def stop_recording(recordings: Recordings, transcriber: Transcriber | None = Non
             message = "Recording reached the five-minute limit. Transcribing..."
         if not recordings.deliver(recording, lambda: notify(message)):
             return 0
-        if transcriber is None:
-            transcriber = make_transcriber(read_provider())
-        transcript = transcriber.transcribe(audio_path).strip()
+        transcript = make_transcriber(read_provider()).transcribe(audio_path).strip()
         if transcript:
             recordings.deliver(recording, lambda: insert_text(transcript))
         else:

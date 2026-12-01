@@ -26,6 +26,8 @@ On Hyprland, you can also clone this repository and run the installer from that 
 
 The installer writes `holdword` to `~/.local/bin`, which must be on your graphical session's PATH. Keep the source checkout in place. The installer does not edit your bindings, select a provider, or make a network request.
 
+If you installed the command before the entry point moved to `cli.py`, rerun the installer after updating. Your hotkey and saved provider stay the same.
+
 Recording and pasting require Python 3.11+, `pw-record`, GNU `timeout`, `wtype`, and `wl-copy`. `pactl` identifies the default microphone, and `notify-send` shows status and errors when available.
 
 ### Choose a provider
@@ -90,26 +92,6 @@ omarchy plugin remove io.github.igorwarzocha.holdword
 ```
 
 Your saved provider stays in `~/.config/holdword/provider` (or under `$XDG_CONFIG_HOME` if set). Remove that file if you want to reset the choice. Holdword does not manage provider credentials.
-
-## macOS
-
-The original menu bar app is still included and uses Codex only. It requires macOS 14+, Xcode, and a local Codex sign-in.
-
-```bash
-./scripts/install-local-app.sh
-```
-
-Open `~/Applications/CodexVoice.app` and grant Microphone and Accessibility access. Hold `Control+M` in a focused text field. The displayed app name is Holdword. The bundle identity and install path are unchanged so existing permissions can carry over.
-
-[Original macOS demo](https://github.com/user-attachments/assets/ed182fc9-6cc2-4ef0-a2d8-344461a5719e)
-
-## Tests
-
-```bash
-python3 -m unittest discover -s linux
-```
-
-The Linux tests do not contact providers, record from the microphone, or paste into running applications.
 
 ## Credit
 

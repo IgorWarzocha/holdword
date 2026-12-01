@@ -7,9 +7,9 @@ from enum import StrEnum
 from pathlib import Path
 from typing import Protocol
 
+from codex_transcription import CodexTranscriber
 from gemini_transcription import GeminiTranscriber
 from grok_transcription import GrokTranscriber
-from transcription import Transcriber as CodexTranscriber
 
 
 class Provider(StrEnum):
