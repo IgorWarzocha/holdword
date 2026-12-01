@@ -2,7 +2,7 @@
 
 Hold a key, speak, and release to paste. Pick Codex, Gemini, or Grok from the Omarchy bar.
 
-![Holdword's provider picker and vocabulary field in the Omarchy bar](preview.png)
+<img src="preview.png" width="100%" alt="Holdword's provider picker and vocabulary field in the Omarchy bar">
 
 ## Install
 
