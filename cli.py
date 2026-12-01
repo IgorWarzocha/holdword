@@ -107,7 +107,7 @@ def stop_recording(recordings: Recordings) -> int:
 
 def probe(provider: Provider) -> int:
     required = ["pw-record", "timeout", "wl-copy"]
-    dependencies = {name: bool(shutil.which(name)) for name in [*required, "wtype", "codex", "notify-send", "pactl"]}
+    dependencies = {name: bool(shutil.which(name)) for name in [*required, "hyprctl", "wtype", "codex", "notify-send", "pactl"]}
     print(json.dumps({
         "provider": provider, "dependencies": dependencies, "audio_source": default_audio_source(),
     }, indent=2))
