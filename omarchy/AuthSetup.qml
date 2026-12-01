@@ -191,11 +191,9 @@ ColumnLayout {
       id: keyField
       Layout.fillWidth: true
       enabled: root.operation === ""
-      password: true
       foreground: root.foreground
       placeholderText: "Paste API key"
-      font.letterSpacing: 0
-      inputMethodHints: Qt.ImhHiddenText | Qt.ImhSensitiveData | Qt.ImhNoPredictiveText
+      inputMethodHints: Qt.ImhSensitiveData | Qt.ImhNoPredictiveText | Qt.ImhNoAutoUppercase
       Accessible.name: "API key"
       onAccepted: root.save()
     }
