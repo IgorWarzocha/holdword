@@ -3,11 +3,11 @@ from __future__ import annotations
 import base64
 import http.client
 import json
-import os
 import urllib.error
 import urllib.request
 from pathlib import Path
 
+from preferences import read_gemini_key
 from provider_http import read_response
 
 
@@ -22,12 +22,7 @@ class GeminiTranscriber:
         self.vocabulary = vocabulary
 
     def transcribe(self, audio_path: Path) -> str:
-        # Match the Google GenAI clients when both environment variables are set.
-        api_key = os.environ.get("GOOGLE_API_KEY", "").strip() or os.environ.get("GEMINI_API_KEY", "").strip()
-        if not api_key:
-            raise RuntimeError("Set GEMINI_API_KEY or GOOGLE_API_KEY to use Gemini transcription.")
-        if any(not 33 <= ord(character) <= 126 for character in api_key):
-            raise RuntimeError("Gemini API key must contain printable ASCII without spaces.")
+        api_key = read_gemini_key()
 
         try:
             with audio_path.open("rb") as audio_file:

@@ -13,6 +13,7 @@ class Provider(StrEnum):
 
 
 MAX_VOCABULARY_BYTES = 32_768
+MAX_API_KEY_BYTES = 512
 
 
 def preference_path(name: str) -> Path:
@@ -47,6 +48,33 @@ def read_provider() -> Provider:
 
 def save_provider(provider: Provider) -> None:
     write_preference(preference_path("provider"), f"{provider}\n")
+
+
+def validate_gemini_key(value: str) -> str:
+    key = value.strip()
+    if not key or len(key) > MAX_API_KEY_BYTES or any(not 33 <= ord(char) <= 126 for char in key):
+        raise ValueError("Enter a Gemini API key using printable ASCII without spaces.")
+    return key
+
+
+def read_gemini_key() -> str:
+    environment = os.environ.get("GOOGLE_API_KEY", "").strip() or os.environ.get("GEMINI_API_KEY", "").strip()
+    if environment:
+        return validate_gemini_key(environment)
+    try:
+        with preference_path("gemini-api-key").open("rb") as file:
+            key = file.read(MAX_API_KEY_BYTES + 2)
+    except FileNotFoundError:
+        raise RuntimeError("Set up Gemini with holdword gemini-key.") from None
+    return validate_gemini_key(key.decode("ascii"))
+
+
+def save_gemini_key(value: str) -> None:
+    write_preference(preference_path("gemini-api-key"), validate_gemini_key(value) + "\n")
+
+
+def remove_gemini_key() -> None:
+    preference_path("gemini-api-key").unlink(missing_ok=True)
 
 
 def parse_vocabulary(data: bytes) -> tuple[str, ...]:

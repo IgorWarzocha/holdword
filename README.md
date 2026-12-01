@@ -20,16 +20,18 @@ Click the Holdword microphone in the bar. It shows your selected provider and re
 | Command | Credentials |
 | --- | --- |
 | `holdword provider codex` | The default. Uses your local Codex sign-in, then Pi's OpenAI Codex auth. Keep the Codex CLI installed for token refresh. Codex uses an internal endpoint that may change. |
-| `holdword provider gemini` | Set `GEMINI_API_KEY` or `GOOGLE_API_KEY` in the environment. If both are set, `GOOGLE_API_KEY` wins. |
+| `holdword provider gemini` | Get a [Gemini API key from Google AI Studio](https://aistudio.google.com/api-keys). Run `holdword gemini-key` and paste it when prompted. |
 | `holdword provider grok` | Set `XAI_API_KEY`, or leave it unset to use Pi's xAI sign-in. Holdword asks Pi to resolve and refresh the bearer. |
 
 Gemini uses [Gemini 3.5 Transcribe](https://aistudio.google.com/docs/transcribe). The same setup works on [free and paid tiers](https://ai.google.dev/gemini-api/docs/pricing/). Your key's Google project determines its quota and billing. Google may use free-tier requests to improve its products.
 
 Gemini runs in Smart mode: it drops fillers, handles spoken corrections, and formats the text as it transcribes. Spoken editing instructions can change the result.
 
+The Gemini key prompt does not display what you paste. Your hotkey can use the saved key right away, without logging out. To replace it, run `holdword gemini-key` again. To remove the saved copy, run `holdword gemini-key --remove`. If you already set `GOOGLE_API_KEY` or `GEMINI_API_KEY` in your session, those take precedence, in that order.
+
 Grok uses the [xAI Speech-to-Text API](https://docs.x.ai/developers/model-capabilities/audio/speech-to-text). For Pi OAuth, run `pi auth login xai` if you are not signed in or refresh fails. A working sign-in does not establish Voice API access. If the request is denied, check access or use an xAI API key.
 
-For hotkeys, set any API key in the graphical session's environment. A terminal-only export will not reach Hyprland. On UWSM, you can use a private file such as `~/.config/uwsm/env.d/holdword` with mode `0600` containing an `export` for the key, then log out and back in. Other programs in that session can inherit these variables. Keep keys out of the checkout and binding commands.
+If you use an environment variable for a key, it must be in the graphical session's environment for the hotkey to see it. A terminal-only export is not enough. On UWSM, you can put the export in a private file such as `~/.config/uwsm/env.d/holdword` with mode `0600`, then log out and back in. Other programs in the session can inherit these variables. Keep keys out of the checkout and binding commands.
 
 ## Add vocabulary
 
@@ -74,7 +76,7 @@ Keep the checkout in place and include `~/.local/bin` on your graphical session'
 
 ## Remove
 
-Cancel any active dictation, then remove your Holdword hotkey entries and reload Hyprland. If you ran the command installer, remove its wrapper:
+Cancel any active dictation. To delete your local Gemini key, run `holdword gemini-key --remove`. Then remove your Holdword hotkey entries and reload Hyprland. If you ran the command installer, remove its wrapper:
 
 ```bash
 rm ~/.local/bin/holdword
@@ -86,7 +88,7 @@ If you installed the bar widget:
 omarchy plugin remove io.github.igorwarzocha.holdword
 ```
 
-Your saved provider and vocabulary stay in `~/.config/holdword/` (or under `$XDG_CONFIG_HOME` if set). Remove the `provider` or `vocabulary` file to reset that preference. Holdword does not manage provider credentials.
+Your saved provider and vocabulary stay in `~/.config/holdword/` (or under `$XDG_CONFIG_HOME` if set). Remove the `provider` or `vocabulary` file to reset that preference.
 
 ## Credit
 
