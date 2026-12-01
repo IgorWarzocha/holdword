@@ -33,7 +33,7 @@ Paste Gemini and xAI keys into the popup. Use the pencil to replace a saved key.
 
 Gemini Smart mode removes filler words and follows spoken corrections. For names or jargon, add one term per line under **Vocabulary**. Gemini and Grok’s xAI transcription route use the list. Unified Grok Build and Codex do not.
 
-Audio goes to the provider selected at release. Recordings are capped at five minutes. Holdword clears temporary audio and keeps no local transcript history. The transcript replaces the clipboard. Set `CODEX_VOICE_PASTE_SHORTCUT=ctrl+v` if your app needs that paste shortcut.
+Audio goes to the provider selected at release. Recordings are capped at five minutes. Holdword clears temporary audio and keeps no local transcript history. The transcript replaces the clipboard. The default paste shortcut is `Ctrl+Shift+V`. Set `HOLDWORD_PASTE_SHORTCUT=ctrl+v` to override it.
 
 ## Other Hyprland systems
 

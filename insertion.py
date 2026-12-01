@@ -6,9 +6,9 @@ import subprocess
 def insert_text(text: str) -> None:
     # Never type the transcript as key events: compositor bindings can consume
     # individual letters even when wtype reports success.
-    shortcut = os.environ.get("CODEX_VOICE_PASTE_SHORTCUT", "ctrl+shift+v")
+    shortcut = os.environ.get("HOLDWORD_PASTE_SHORTCUT", "ctrl+shift+v")
     if shortcut not in {"ctrl+shift+v", "ctrl+v"}:
-        raise RuntimeError("CODEX_VOICE_PASTE_SHORTCUT must be ctrl+shift+v or ctrl+v.")
+        raise RuntimeError("HOLDWORD_PASTE_SHORTCUT must be ctrl+shift+v or ctrl+v.")
 
     wl_copy = shutil.which("wl-copy")
     wtype = shutil.which("wtype")

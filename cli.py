@@ -64,7 +64,7 @@ def recording_status(recordings: Recordings, panel: bool = False) -> dict:
 
 
 def default_audio_source() -> str:
-    override = os.environ.get("CODEX_VOICE_AUDIO_SOURCE")
+    override = os.environ.get("HOLDWORD_AUDIO_SOURCE")
     if override:
         return override
     pactl = shutil.which("pactl")
