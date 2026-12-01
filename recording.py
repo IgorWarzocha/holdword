@@ -7,6 +7,7 @@ import os
 import re
 import shutil
 import signal
+import stat
 import subprocess
 import time
 import uuid
@@ -61,6 +62,17 @@ class Recording:
 
 class Recordings:
     """Own the one active session, its recorder process group and temporary files."""
+
+    @classmethod
+    def for_session(cls) -> Recordings:
+        runtime = Path(os.environ.get("XDG_RUNTIME_DIR", ""))
+        if not runtime.is_absolute():
+            raise RuntimeError("Holdword needs XDG_RUNTIME_DIR from your Wayland session.")
+        info = runtime.stat()
+        if not stat.S_ISDIR(info.st_mode) or info.st_uid != os.getuid() or info.st_mode & 0o077:
+            raise RuntimeError("XDG_RUNTIME_DIR must be owned by you and private to your session.")
+        # Keep the existing session path so an update can still cancel an active take.
+        return cls(runtime / "codex-voice")
 
     def __init__(self, runtime_dir: Path):
         self.directory = runtime_dir

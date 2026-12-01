@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import http.client
-import json
 import os
 import re
 import subprocess
@@ -10,16 +9,12 @@ import urllib.request
 import uuid
 from pathlib import Path
 
+from provider_http import read_response
+
 
 TRANSCRIBE_ENDPOINT = "https://api.x.ai/v1/stt"
 TRANSCRIBE_MODEL = "grok-voice-transcribe-2.0"
 _BEARER = re.compile(rb"[A-Za-z0-9._~+/-]+=*")
-
-
-class _NoRedirects(urllib.request.HTTPRedirectHandler):
-    def redirect_request(self, req, fp, code, msg, headers, newurl):
-        # Neither the credential nor the upload should leave the fixed endpoint.
-        return None
 
 
 def _resolve_bearer() -> str:
@@ -59,7 +54,7 @@ class GrokTranscriber:
             raise RuntimeError("Could not read the WAV file for Grok transcription.") from None
 
         bearer = _resolve_bearer()
-        boundary = f"codex-voice-{uuid.uuid4().hex}"
+        boundary = f"holdword-{uuid.uuid4().hex}"
         # xAI requires the file to come last. Use a constant name rather than
         # exposing a local filename or trusting it as multipart header data.
         body = b"".join((
@@ -87,9 +82,7 @@ class GrokTranscriber:
     @staticmethod
     def _send(request: urllib.request.Request) -> str:
         try:
-            opener = urllib.request.build_opener(_NoRedirects())
-            with opener.open(request, timeout=60) as response:
-                payload = json.loads(response.read())
+            payload = read_response(request)
         except urllib.error.HTTPError as exc:
             with exc:
                 status = exc.code

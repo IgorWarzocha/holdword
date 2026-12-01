@@ -8,6 +8,8 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 
+from provider_http import read_response
+
 
 INTERACTIONS_ENDPOINT = "https://generativelanguage.googleapis.com/v1beta/interactions"
 TRANSCRIBE_MODEL = "models/gemini-3.5-transcribe"
@@ -45,8 +47,7 @@ class GeminiTranscriber:
         )
         request.add_unredirected_header("X-goog-api-key", api_key)
         try:
-            with urllib.request.urlopen(request, timeout=60) as response:
-                payload = json.loads(response.read())
+            payload = read_response(request)
         except urllib.error.HTTPError as exc:
             # Google error bodies can include submitted data. Report only the status.
             with exc:

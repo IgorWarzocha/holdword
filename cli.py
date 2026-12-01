@@ -145,8 +145,7 @@ def main(argv: list[str] | None = None) -> int:
             transcriber = make_transcriber(args.provider or read_provider())
             print(transcriber.transcribe(args.path))
             return 0
-        runtime_root = Path(os.environ.get("XDG_RUNTIME_DIR") or f"/tmp/codex-voice-{os.getuid()}")
-        recordings = Recordings(runtime_root / "codex-voice")
+        recordings = Recordings.for_session()
         if args.command == "start":
             if recordings.start(default_audio_source()):
                 notify("Listening... release the hotkey to transcribe")
