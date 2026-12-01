@@ -1,28 +1,25 @@
 from __future__ import annotations
 
 import http.client
-import os
-import re
 import subprocess
 import urllib.error
 import urllib.request
 import uuid
 from pathlib import Path
 
+from credentials import BEARER, read_api_key
+from preferences import Provider
 from provider_http import read_response
 
 
 TRANSCRIBE_ENDPOINT = "https://api.x.ai/v1/stt"
 TRANSCRIBE_MODEL = "grok-voice-transcribe-2.0"
-_BEARER = re.compile(rb"[A-Za-z0-9._~+/-]+=*")
 
 
 def _resolve_bearer() -> str:
-    api_key = os.environ.get("XAI_API_KEY")
+    api_key = read_api_key(Provider.GROK)
     if api_key is not None:
-        if not api_key.isascii() or not _BEARER.fullmatch(api_key.encode("ascii")):
-            raise RuntimeError("XAI_API_KEY is not a valid bearer token.")
-        return api_key
+        return api_key.value
 
     try:
         result = subprocess.run(
@@ -31,19 +28,18 @@ def _resolve_bearer() -> str:
             check=True, timeout=15,
         )
     except FileNotFoundError:
-        raise RuntimeError("Pi is required for Grok OAuth. Install Pi or set XAI_API_KEY.") from None
+        raise RuntimeError("No Grok API key. Paste one in the Holdword popup, or sign in to xAI with Pi.") from None
     except subprocess.TimeoutExpired:
         raise RuntimeError("Pi timed out resolving Grok credentials.") from None
     except (OSError, subprocess.CalledProcessError):
         raise RuntimeError(
-            "Pi could not resolve Grok OAuth. Sign in again with the xAI provider in Pi, "
-            "or set XAI_API_KEY."
+            "Grok sign-in unavailable. Run pi auth login xai or paste an API key in the Holdword popup."
         ) from None
 
-    bearer = result.stdout.removesuffix(b"\n").removesuffix(b"\r")
-    if not _BEARER.fullmatch(bearer):
+    bearer = result.stdout.decode("ascii", errors="replace").removesuffix("\n").removesuffix("\r")
+    if not BEARER.fullmatch(bearer):
         raise RuntimeError("Pi returned an invalid Grok OAuth bearer.")
-    return bearer.decode("ascii")
+    return bearer
 
 
 class GrokTranscriber:
@@ -91,7 +87,7 @@ class GrokTranscriber:
                 status = exc.code
             if status in (401, 403):
                 raise RuntimeError(
-                    f"Grok transcription was denied (HTTP {status}). Check xAI credentials and Voice API access."
+                    f"Grok denied access (HTTP {status}). Check Voice API access or replace the key in the Holdword popup."
                 ) from None
             if 300 <= status < 400:
                 raise RuntimeError(f"Grok transcription refused an unexpected redirect (HTTP {status}).") from None

@@ -7,7 +7,8 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 
-from preferences import read_gemini_key
+from credentials import read_api_key
+from preferences import Provider
 from provider_http import read_response
 
 
@@ -22,7 +23,9 @@ class GeminiTranscriber:
         self.vocabulary = vocabulary
 
     def transcribe(self, audio_path: Path) -> str:
-        api_key = read_gemini_key()
+        api_key = read_api_key(Provider.GEMINI)
+        if api_key is None:
+            raise RuntimeError("No Gemini API key. Paste one in the Holdword popup or run holdword gemini-key.")
 
         try:
             with audio_path.open("rb") as audio_file:
@@ -48,15 +51,16 @@ class GeminiTranscriber:
             INTERACTIONS_ENDPOINT, data=body, method="POST",
             headers={"Content-Type": "application/json", "Accept": "application/json"},
         )
-        request.add_unredirected_header("X-goog-api-key", api_key)
+        request.add_unredirected_header("X-goog-api-key", api_key.value)
         try:
             payload = read_response(request)
         except urllib.error.HTTPError as exc:
             # Google error bodies can include submitted data. Report only the status.
             with exc:
                 status = exc.code
-            if status in (401, 403):
-                raise RuntimeError(f"Gemini transcription denied access (HTTP {status}). Check your API key.") from None
+                invalid_key = status == 400 and _api_key_error(exc)
+            if status in (401, 403) or invalid_key:
+                raise RuntimeError(f"Gemini denied access (HTTP {status}). Check or replace the key in the Holdword popup.") from None
             raise RuntimeError(f"Gemini transcription failed with HTTP {status}.") from None
         except (OSError, http.client.HTTPException):
             raise RuntimeError("Network error while transcribing with Gemini.") from None
@@ -64,6 +68,18 @@ class GeminiTranscriber:
             raise RuntimeError("Gemini transcription returned invalid JSON.") from None
 
         return _transcript_text(payload)
+
+
+def _api_key_error(response: urllib.error.HTTPError) -> bool:
+    try:
+        payload = json.loads(response.read(64 * 1024))
+    except (OSError, ValueError, http.client.HTTPException):
+        return False
+    error = payload.get("error") if isinstance(payload, dict) else None
+    details = error.get("details") if isinstance(error, dict) else None
+    return isinstance(details, list) and any(
+        isinstance(item, dict) and str(item.get("reason", "")).startswith("API_KEY_") for item in details
+    )
 
 
 def _transcript_text(payload: object) -> str:

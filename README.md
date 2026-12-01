@@ -20,8 +20,10 @@ Click the Holdword microphone in the bar. It shows your selected provider and re
 | Command | Credentials |
 | --- | --- |
 | `holdword provider codex` | The default. Uses your local Codex sign-in, then Pi's OpenAI Codex auth. Keep the Codex CLI installed for token refresh. Codex uses an internal endpoint that may change. |
-| `holdword provider gemini` | Get a [Gemini API key from Google AI Studio](https://aistudio.google.com/api-keys). Run `holdword gemini-key` and paste it when prompted. |
-| `holdword provider grok` | Set `XAI_API_KEY`, or leave it unset to use Pi's xAI sign-in. Holdword asks Pi to resolve and refresh the bearer. |
+| `holdword provider gemini` | Get an [API key from Google AI Studio](https://aistudio.google.com/api-keys). |
+| `holdword provider grok` | Use an [xAI API key](https://console.x.ai/) or sign in with `pi auth login xai`. |
+
+Select Gemini or Grok in the popup, paste the key into the masked field, and click the checkmark. To replace a saved key, click the pencil beside the credential status. The popup checks for local credentials without sending audio. “API key saved” or “Sign-in found” does not guarantee access to the provider's transcription API.
 
 Gemini uses [Gemini 3.5 Transcribe](https://aistudio.google.com/docs/transcribe), which is available on both [free and paid tiers](https://aistudio.google.com/docs/pricing#gemini-3.5-transcribe). Google may use free-tier requests to improve its products.
 
@@ -29,7 +31,7 @@ Gemini uses [Gemini 3.5 Transcribe](https://aistudio.google.com/docs/transcribe)
 
 Gemini runs in Smart mode: it drops fillers, handles spoken corrections, and formats the text as it transcribes. Spoken editing instructions can change the result.
 
-The Gemini key prompt does not display what you paste. Your hotkey can use the saved key right away, without logging out. To replace it, run `holdword gemini-key` again. To remove the saved copy, run `holdword gemini-key --remove`. If you already set `GOOGLE_API_KEY` or `GEMINI_API_KEY` in your session, those take precedence, in that order.
+Without the widget, use `holdword gemini-key` or `holdword grok-key` to paste into a hidden terminal prompt. Add `--remove` to delete a saved key. Saved keys work immediately. A key set in your environment takes precedence and must be updated there. If both Gemini variables are set, `GOOGLE_API_KEY` wins over `GEMINI_API_KEY`.
 
 Grok uses the [xAI Speech-to-Text API](https://docs.x.ai/developers/model-capabilities/audio/speech-to-text). For Pi OAuth, run `pi auth login xai` if you are not signed in or refresh fails. A working sign-in does not establish Voice API access. If the request is denied, check access or use an xAI API key.
 
@@ -78,7 +80,7 @@ Keep the checkout in place and include `~/.local/bin` on your graphical session'
 
 ## Remove
 
-Cancel any active dictation. To delete your local Gemini key, run `holdword gemini-key --remove`. Then remove your Holdword hotkey entries and reload Hyprland. If you ran the command installer, remove its wrapper:
+Cancel any active dictation. To delete saved keys, run `holdword gemini-key --remove` or `holdword grok-key --remove`. Then remove your Holdword hotkey entries and reload Hyprland. If you ran the command installer, remove its wrapper:
 
 ```bash
 rm ~/.local/bin/holdword

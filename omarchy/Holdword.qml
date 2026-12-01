@@ -102,6 +102,15 @@ Panel {
 
         PanelSeparator { Layout.fillWidth: true }
 
+        AuthSetup {
+          Layout.fillWidth: true
+          panelOpen: root.opened
+          provider: backend.provider
+          program: backend.program
+        }
+
+        PanelSeparator { Layout.fillWidth: true }
+
         VocabularyEditor {
           id: vocabularyEditor
           Layout.fillWidth: true

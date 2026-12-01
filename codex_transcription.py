@@ -9,7 +9,7 @@ import time
 import urllib.error
 import urllib.request
 import uuid
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 
 from provider_http import read_response
@@ -22,8 +22,12 @@ REFRESH_TIMEOUT_SECONDS = 8.0
 
 @dataclass(frozen=True)
 class Credentials:
-    access_token: str
+    access_token: str = field(repr=False)
     account_id: str
+
+
+class CodexAuthError(RuntimeError):
+    """A local sign-in file exists but could not be used."""
 
 
 class CodexTranscriber:
@@ -32,40 +36,36 @@ class CodexTranscriber:
         self.codex_cli_path = codex_cli_path
 
     def read_credentials(self) -> Credentials:
-        found_auth = False
+        problem: Path | None = None
         for auth_path in self.auth_paths:
             try:
-                contents = auth_path.read_text()
+                data = json.loads(auth_path.read_text(encoding="utf-8"))
             except FileNotFoundError:
                 continue
-            except (OSError, UnicodeError) as exc:
-                raise RuntimeError(f"Failed to read {auth_path}: {exc}") from exc
-            found_auth = True
-            try:
-                data = json.loads(contents)
-            except json.JSONDecodeError as exc:
-                raise RuntimeError(f"Failed to parse {auth_path}: {exc}") from exc
+            except (OSError, UnicodeError, json.JSONDecodeError):
+                problem = auth_path
+                continue
             if not isinstance(data, dict):
-                raise RuntimeError(f"Invalid auth object in {auth_path}")
-            tokens = data.get("tokens")
-            pi_tokens = data.get("openai-codex")
-            if any(value is not None and not isinstance(value, dict) for value in (tokens, pi_tokens)):
-                raise RuntimeError(f"Invalid auth tokens in {auth_path}")
-            tokens = tokens or {}
-            pi_tokens = pi_tokens or {}
-            access_token = tokens.get("access_token") or pi_tokens.get("access")
-            account_id = tokens.get("account_id") or pi_tokens.get("accountId")
-            for value in (access_token, account_id):
-                if value is not None and (
-                    not isinstance(value, str) or not value.strip() or "\r" in value or "\n" in value
-                ):
-                    raise RuntimeError(f"Invalid auth credentials in {auth_path}")
-            if access_token and account_id:
-                return Credentials(access_token, account_id)
-        if not found_auth:
-            paths = ", ".join(str(path) for path in self.auth_paths)
-            raise RuntimeError(f"Codex or Pi auth file not found (checked {paths})")
-        raise RuntimeError("Codex or Pi auth is incomplete. Please log in again.")
+                problem = auth_path
+                continue
+            for section, token_field, account_field in (
+                ("tokens", "access_token", "account_id"),
+                ("openai-codex", "access", "accountId"),
+            ):
+                tokens = data.get(section)
+                if tokens is None:
+                    continue
+                if not isinstance(tokens, dict):
+                    problem = auth_path
+                    continue
+                access_token, account_id = tokens.get(token_field), tokens.get(account_field)
+                if all(isinstance(value, str) and value and all(33 <= ord(char) <= 126 for char in value)
+                       for value in (access_token, account_id)):
+                    return Credentials(access_token, account_id)
+                problem = auth_path
+        if problem is not None:
+            raise CodexAuthError(f"Could not use Codex credentials in {problem}. Run codex login or pi auth login openai-codex.")
+        raise RuntimeError("No Codex sign-in. Run codex login or pi auth login openai-codex.")
 
     def transcribe(self, audio_path: Path) -> str:
         credentials = self.read_credentials()
@@ -76,7 +76,7 @@ class CodexTranscriber:
         try:
             return self._perform_transcription(audio_path, credentials)
         except PermissionError as exc:
-            raise RuntimeError("Transcription unauthorized after auth refresh. Please log in again.") from exc
+            raise RuntimeError("Codex sign-in was rejected. Run codex login or pi auth login openai-codex.") from exc
 
     def _refresh_credentials(self) -> Credentials:
         if not self.codex_cli_path:

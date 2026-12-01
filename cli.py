@@ -16,12 +16,12 @@ import warnings
 from dataclasses import asdict
 from pathlib import Path
 
+from credentials import MAX_API_KEY_BYTES, decode_api_key, remove_api_key, save_api_key
 from insertion import insert_text
 from preferences import (
-    MAX_API_KEY_BYTES, MAX_VOCABULARY_BYTES, Provider, read_provider, read_vocabulary,
-    remove_gemini_key, save_gemini_key, save_provider, save_vocabulary,
+    MAX_VOCABULARY_BYTES, Provider, read_provider, read_vocabulary, save_provider, save_vocabulary,
 )
-from providers import make_transcriber
+from providers import auth_status, make_transcriber
 from recording import CHANNELS, MAX_RECORDING_SECONDS, MIN_RECORDING_SECONDS, SAMPLE_RATE, Recordings, audio_duration
 
 
@@ -126,30 +126,28 @@ def probe(provider: Provider) -> int:
     return 0
 
 
-def configure_gemini_key(args: argparse.Namespace) -> int:
+def configure_api_key(provider: Provider, args: argparse.Namespace) -> int:
+    label = provider.capitalize()
     if args.remove:
-        remove_gemini_key()
-        print("Saved Gemini API key removed.")
+        remove_api_key(provider)
+        print(f"Saved {label} API key removed.")
         return 0
     if args.stdin:
         if sys.stdin.isatty():
-            raise RuntimeError("Run holdword gemini-key to enter a key without echo.")
-        data = sys.stdin.buffer.read(MAX_API_KEY_BYTES + 2)
-        if len(data.rstrip(b"\r\n")) > MAX_API_KEY_BYTES or len(data) > MAX_API_KEY_BYTES + 1:
-            raise ValueError("Gemini API key is too long.")
-        key = data.decode("ascii")
+            raise RuntimeError(f"Run holdword {provider}-key to enter a key without echo.")
+        key = decode_api_key(provider, sys.stdin.buffer.read(MAX_API_KEY_BYTES + 3))
     else:
         try:
             with warnings.catch_warnings():
                 warnings.simplefilter("error", getpass.GetPassWarning)
-                key = getpass.getpass("Gemini API key: ")
+                key = getpass.getpass(f"{label} API key: ")
         except (getpass.GetPassWarning, EOFError):
-            raise RuntimeError("Run holdword gemini-key in a terminal to enter a key without echo.") from None
+            raise RuntimeError(f"Run holdword {provider}-key in a terminal to enter a key without echo.") from None
         except KeyboardInterrupt:
             print(file=sys.stderr)
             return 130
-    save_gemini_key(key)
-    print("Gemini API key saved.")
+    save_api_key(provider, key)
+    print(f"{label} API key saved.")
     return 0
 
 
@@ -164,10 +162,14 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     provider_parser.add_argument("name", type=Provider, choices=list(Provider), nargs="?")
     vocabulary_parser = subparsers.add_parser("vocabulary", help="Show or replace shared transcription vocabulary")
     vocabulary_parser.add_argument("--set", action="store_true", help="Replace vocabulary with UTF-8 text from standard input")
-    key_parser = subparsers.add_parser("gemini-key", help="Save a Gemini API key without displaying it")
-    key_input = key_parser.add_mutually_exclusive_group()
-    key_input.add_argument("--stdin", action="store_true", help="Read the key from a pipe")
-    key_input.add_argument("--remove", action="store_true", help="Remove the saved key")
+    for provider in (Provider.GEMINI, Provider.GROK):
+        key_parser = subparsers.add_parser(f"{provider}-key", help=f"Save a {provider.capitalize()} API key without displaying it")
+        key_input = key_parser.add_mutually_exclusive_group()
+        key_input.add_argument("--stdin", action="store_true", help="Read the key from a pipe")
+        key_input.add_argument("--remove", action="store_true", help="Remove the saved key")
+        key_parser.set_defaults(key_provider=provider)
+    auth_parser = subparsers.add_parser("auth-status", help="Check local provider credentials without sending audio")
+    auth_parser.add_argument("name", type=Provider, choices=list(Provider))
     probe_parser = subparsers.add_parser("probe")
     transcribe_parser = subparsers.add_parser("transcribe-file")
     transcribe_parser.add_argument("path", type=Path)
@@ -188,8 +190,11 @@ def main(argv: list[str] | None = None) -> int:
             terms = save_vocabulary(sys.stdin.buffer.read(MAX_VOCABULARY_BYTES + 1)) if args.set else read_vocabulary()
             sys.stdout.buffer.write("".join(f"{term}\n" for term in terms).encode("utf-8"))
             return 0
-        if args.command == "gemini-key":
-            return configure_gemini_key(args)
+        if args.command in {"gemini-key", "grok-key"}:
+            return configure_api_key(args.key_provider, args)
+        if args.command == "auth-status":
+            print(auth_status(args.name))
+            return 0
         if args.command == "probe":
             return probe(args.provider or read_provider())
         if args.command == "transcribe-file":
@@ -209,7 +214,7 @@ def main(argv: list[str] | None = None) -> int:
             print(json.dumps(recording_status(recordings, args.panel), indent=2))
         return 0
     except (RuntimeError, OSError, ValueError, subprocess.SubprocessError) as exc:
-        if (args.command == "status" and args.panel) or args.command in {"vocabulary", "gemini-key"}:
+        if (args.command == "status" and args.panel) or args.command in {"vocabulary", "gemini-key", "grok-key", "auth-status"}:
             print(f"error: {exc}", file=sys.stderr)
         else:
             report_error(exc)
