@@ -33,7 +33,7 @@ Gemini runs in Smart mode: it drops fillers, handles spoken corrections, and for
 
 Without the widget, use `holdword gemini-key` or `holdword grok-key` to paste into a hidden terminal prompt. Add `--remove` to delete a saved key. Saved keys work immediately. A key set in your environment takes precedence and must be updated there. If both Gemini variables are set, `GOOGLE_API_KEY` wins over `GEMINI_API_KEY`.
 
-Grok uses the [xAI Speech-to-Text API](https://docs.x.ai/developers/model-capabilities/audio/speech-to-text). Holdword uses an explicit key first, then Pi's xAI credential, then the single unexpired xAI sign-in saved by Grok Build. Run `pi auth login xai` to sign in through Pi. Grok Build manages its own sign-in and renewal. Cursor-issued Build sessions are not sent to xAI Voice.
+Grok uses the [xAI Speech-to-Text API](https://docs.x.ai/developers/model-capabilities/audio/speech-to-text). An explicit key overrides automatic sign-in. Otherwise, Holdword prefers the single unexpired xAI sign-in saved by Grok Build and falls back to Pi's xAI credential. Run `pi auth login xai` to sign in through Pi. Grok Build manages its own sign-in and renewal. Cursor-issued Build sessions are not sent to xAI Voice.
 
 If you use an environment variable for a key, it must be in the graphical session's environment for the hotkey to see it. A terminal-only export is not enough. On UWSM, you can put the export in a private file such as `~/.config/uwsm/env.d/holdword` with mode `0600`, then log out and back in. Other programs in the session can inherit these variables. Keep keys out of the checkout and binding commands.
 

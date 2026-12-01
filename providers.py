@@ -59,14 +59,16 @@ def auth_status(provider: Provider) -> AuthStatus | BuildState:
         return AuthStatus.ENVIRONMENT_KEY if key.source == "environment" else AuthStatus.SAVED_KEY
     if provider is not Provider.GROK:
         return AuthStatus.MISSING
+    build = read_build_login().state
+    if build is BuildState.READY:
+        return build
     try:
         kind = xai_credential_type()
     except RuntimeError:
-        build = read_build_login().state
         return AuthStatus.UNAVAILABLE if build is BuildState.MISSING else build
     if kind == "oauth":
         return AuthStatus.PI_LOGIN
-    return AuthStatus.PI_KEY if kind == "api_key" else read_build_login().state
+    return AuthStatus.PI_KEY if kind == "api_key" else build
 
 
 def make_transcriber(provider: Provider) -> Transcriber:

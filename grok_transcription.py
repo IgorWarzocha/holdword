@@ -22,13 +22,13 @@ def _resolve_bearer() -> str:
     if api_key is not None:
         return api_key.value
 
+    build = read_build_login()
+    if build.bearer:
+        return build.bearer
     try:
         return xai_bearer()
     except RuntimeError:
         pass
-    build = read_build_login()
-    if build.bearer:
-        return build.bearer
     if build.state is BuildState.EXPIRED:
         raise RuntimeError("Grok Build's xAI sign-in expired. Sign in to xAI in Grok Build or use Pi.")
     if build.state is BuildState.FOREIGN:
